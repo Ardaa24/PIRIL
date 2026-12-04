@@ -1,0 +1,35 @@
+# Bağımlılıklar ve derleme çıktıları
+node_modules
+dist
+dist-ssr
+src-tauri/target
+src-tauri/gen/schemas
+
+# Loglar
+logs
+*.log
+npm-debug.log*
+
+# Gizli bilgiler: asla repoya girmemeli
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Editör ve işletim sistemi dosyaları
+.vscode/*
+!.vscode/extensions.json
+.idea
+.vs
+*.suo
+*.sw?
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Kişisel araç ayarları
+.claude/settings.local.json

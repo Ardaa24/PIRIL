@@ -1,0 +1,31 @@
+[package]
+name = "piril"
+version = "0.1.0"
+description = "Açık kaynak, hafif Windows performans aracı"
+authors = ["Pırıl contributors"]
+license = "MIT"
+repository = "https://github.com/Ardaa24/PIRIL"
+edition = "2024"
+
+[lib]
+# `_lib` eki, Windows'ta kütüphane ve çalıştırılabilir dosya adlarının çakışmasını önler.
+# Sadece masaüstünü hedeflediğimiz için mobil derleme türlerine (staticlib, cdylib) gerek yok.
+name = "piril_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Boyut ve hız için sürüm (release) profili. opt-level "s" ile 3 arasındaki seçimi
+# Adım 10'da ölçerek yapacağız; şimdilik hız öncelikli 3.
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true
