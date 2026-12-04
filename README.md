@@ -1,14 +1,82 @@
 # Pırıl
 
-Açık kaynak, hafif bir Windows performans aracı. Tauri 2 + Rust + Vue 3 ile geliştiriliyor.
+**Türkçe** · [English](README.en.md)
 
-> Proje erken geliştirme aşamasında. Ayrıntılı README (TR + EN) yakında.
+Pırıl, Windows 10/11 için açık kaynak, hafif ve şeffaf bir performans aracıdır. Bilgisayarınızda neyin kaynak tükettiğini gösterir; başlangıç uygulamalarını, geçici dosyaları, hazır gelen uygulamaları ve servisleri **ne yapacağını önceden göstererek** ve **geri alınabilir şekilde** düzenlemenize yardım eder.
+
+> **Durum:** Erken geliştirme aşamasında. Henüz kullanıma hazır bir sürüm yok.
+
+## Gizlilik
+
+Pırıl **hiçbir veriyi bilgisayarınızın dışına göndermez.**
+
+- Telemetri yok.
+- Analitik ya da kullanım istatistiği yok.
+- İnternet isteği yok: güncelleme kontrolü, reklam ya da uzaktan yapılandırma yok.
+
+Bu bir söz olarak bırakılmıyor, kodla da güvence altına alınıyor: arayüzün içerik güvenlik politikası (CSP) dış adreslere bağlantıyı engeller ve uygulamanın izinleri (Tauri capabilities) en dar şekilde tanımlanır. Kod açık olduğu için bunu herkes doğrulayabilir.
+
+## Güvenlik ilkeleri
+
+Sisteminizi değiştiren her işlem (başlangıç öğesini kapatmak, uygulama kaldırmak, servis durdurmak) şu kurallara uyar:
+
+1. **Önce kuru çalıştırma:** Önce sadece ne yapılacağı gösterilir, hiçbir şey değişmez.
+2. **Onay ekranı:** Ne olacağını açıkça görüp onaylamadan işlem yapılmaz.
+3. **Geri yükleme noktası:** Mümkün olduğunda işlemden önce Windows sistem geri yükleme noktası oluşturulur.
+4. **Geri Al:** Yapılan her değişiklik yerel bir kayda (JSON) yazılır ve geri alınabilir.
+5. **Dokunulmaz liste:** Kritik Windows servisleri ve sistem uygulamaları korunur, Pırıl bunlara dokunmaz.
+
+## Performans hedefleri
+
+| Ölçüt | Hedef | Ölçülen |
+|---|---|---|
+| Soğuk açılış | < 1 sn | henüz ölçülmedi |
+| Boşta RAM | mümkün olduğunca düşük | henüz ölçülmedi |
+| Boşta CPU | ~%0 | henüz ölçülmedi |
+
+Sistem verileri sadece ilgili ekran açıkken toplanır; pencere gizliyken izleme durur.
+
+## Yol haritası
+
+- [x] Proje iskeleti (Tauri 2 + Rust + Vue 3)
+- [ ] Repo düzeni ve belgeler
+- [ ] Tasarım sistemi ve açılış ekranı
+- [ ] Sistem izleme paneli (CPU, RAM, disk, işlemler)
+- [ ] Başlangıç uygulamaları yöneticisi
+- [ ] Geçici dosya temizliği
+- [ ] Değişiklik kaydı, Geri Al ve geri yükleme noktası altyapısı
+- [ ] Hazır gelen uygulamaları kaldırma (koruma listesiyle)
+- [ ] Servis yöneticisi
+- [ ] Sürüm derlemesi ve otomatik yayın
 
 ## Geliştirme
 
-Gereksinimler: Rust (stable-msvc), Node.js, Visual Studio C++ Build Tools, WebView2.
+**Gereksinimler**
+
+- [Rust](https://www.rust-lang.org/tools/install) (stable, `x86_64-pc-windows-msvc`)
+- [Node.js](https://nodejs.org/) 20 veya üstü
+- Visual Studio Build Tools, "Desktop development with C++" iş yüküyle
+- WebView2 (Windows 11'de hazır gelir)
+
+**Çalıştırma**
 
 ```bash
 npm install
 npm run tauri dev
 ```
+
+**Sürüm derlemesi**
+
+```bash
+npm run tauri build
+```
+
+Katkıda bulunmak isterseniz [CONTRIBUTING.md](CONTRIBUTING.md) dosyasına, bir güvenlik açığı bildirmek için [SECURITY.md](SECURITY.md) dosyasına bakın.
+
+## Teknolojiler
+
+[Tauri 2](https://tauri.app/) · [Rust](https://www.rust-lang.org/) · [Vue 3](https://vuejs.org/) · [Vite](https://vite.dev/) · TypeScript
+
+## Lisans
+
+[MIT](LICENSE)
