@@ -1,6 +1,6 @@
 name: Hata bildirimi / Bug report
 description: Beklendiği gibi çalışmayan bir şey bildirin. / Report something that is not working.
-labels: ["hata"]
+labels: ["bug"]
 body:
   - type: markdown
     attributes:

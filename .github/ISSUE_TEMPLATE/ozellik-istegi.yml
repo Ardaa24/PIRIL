@@ -1,6 +1,6 @@
 name: Özellik isteği / Feature request
 description: Yeni bir özellik ya da iyileştirme önerin. / Suggest a new feature or improvement.
-labels: ["öneri"]
+labels: ["enhancement"]
 body:
   - type: textarea
     id: sorun
