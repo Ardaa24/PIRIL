@@ -1,0 +1,27 @@
+name: Özellik isteği / Feature request
+description: Yeni bir özellik ya da iyileştirme önerin. / Suggest a new feature or improvement.
+labels: ["öneri"]
+body:
+  - type: textarea
+    id: sorun
+    attributes:
+      label: Hangi sorunu çözüyor? / What problem does it solve?
+    validations:
+      required: true
+  - type: textarea
+    id: oneri
+    attributes:
+      label: Önerdiğiniz çözüm / Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternatif
+    attributes:
+      label: Düşündüğünüz alternatifler / Alternatives considered
+  - type: checkboxes
+    id: ilkeler
+    attributes:
+      label: Proje ilkeleri / Project principles
+      options:
+        - label: Bu özellik internet isteği, telemetri ya da veri toplama gerektirmiyor. / This feature needs no network requests, telemetry or data collection.
+          required: true

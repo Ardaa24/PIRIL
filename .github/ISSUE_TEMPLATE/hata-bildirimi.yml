@@ -1,0 +1,52 @@
+name: Hata bildirimi / Bug report
+description: Beklendiği gibi çalışmayan bir şey bildirin. / Report something that is not working.
+labels: ["hata"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bildiriminiz için teşekkürler! Güvenlik açıkları için lütfen bu formu değil, [SECURITY.md](../blob/main/SECURITY.md) dosyasındaki yolu kullanın.
+        Lütfen ekran görüntülerinde ve loglarda kişisel bilgilerinizi (kullanıcı adı, dosya yolları) gizleyin.
+  - type: textarea
+    id: ne-oldu
+    attributes:
+      label: Ne oldu? / What happened?
+      description: Hatayı kısaca anlatın.
+    validations:
+      required: true
+  - type: textarea
+    id: adimlar
+    attributes:
+      label: Yeniden üretme adımları / Steps to reproduce
+      placeholder: |
+        1. Başlangıç ekranını aç
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: beklenen
+    attributes:
+      label: Ne olmasını bekliyordunuz? / Expected behavior
+    validations:
+      required: true
+  - type: input
+    id: piril-surum
+    attributes:
+      label: Pırıl sürümü / Pırıl version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: windows-surum
+    attributes:
+      label: Windows sürümü / Windows version
+      options:
+        - Windows 11
+        - Windows 10
+    validations:
+      required: true
+  - type: textarea
+    id: ek
+    attributes:
+      label: Ek bilgi / Additional context
+      description: Ekran görüntüsü, hata mesajı vb.
