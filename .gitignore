@@ -32,4 +32,4 @@ Thumbs.db
 desktop.ini
 
 # Kişisel araç ayarları
-.claude/settings.local.json
+.claude/

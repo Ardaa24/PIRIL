@@ -4,9 +4,108 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Pırıl</title>
+    <!--
+      Splash stili bilerek burada, satır içi: uygulamanın JS/CSS paketi yüklenmeden
+      ilk karede görünmesi gerekiyor. Yazı tipine bağlı değil, sadece şekillerden oluşuyor.
+      Gerçek yükleme bitince src/core/splash.ts onu kaldırır; yapay bekleme yoktur.
+    -->
+    <style>
+      .splash {
+        color-scheme: light dark;
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: grid;
+        place-items: center;
+        background: light-dark(#f7f8f8, #141618);
+        transition: opacity 180ms ease-out;
+      }
+      .splash--done {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .splash__stage {
+        position: relative;
+        width: 96px;
+        height: 96px;
+      }
+      .splash__stage > span {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+      }
+      /* Leke: silgi geçtikçe soldan sağa temizlenir. */
+      .splash__smudge {
+        width: 64px;
+        height: 56px;
+        margin: -28px 0 0 -32px;
+        border-radius: 46% 54% 58% 42% / 52% 44% 56% 48%;
+        background: light-dark(#dfe3e6, #2a2f34);
+        animation: splash-clean 520ms cubic-bezier(0.65, 0, 0.35, 1) 80ms forwards;
+      }
+      /* Silgi: lekenin üzerinden geçen vurgu çizgisi. */
+      .splash__wiper {
+        width: 4px;
+        height: 80px;
+        margin: -40px 0 0 -2px;
+        border-radius: 2px;
+        background: light-dark(#f2502e, #ff6a4a);
+        transform: translateX(-32px);
+        animation: splash-wipe 520ms cubic-bezier(0.65, 0, 0.35, 1) 80ms forwards;
+      }
+      /* Geride kalan: markanın noktası. */
+      .splash__dot {
+        width: 14px;
+        height: 14px;
+        margin: -7px 0 0 -7px;
+        border-radius: 50%;
+        background: light-dark(#f2502e, #ff6a4a);
+        transform: scale(0);
+        animation: splash-dot 260ms cubic-bezier(0.34, 1.56, 0.64, 1) 560ms forwards;
+      }
+      @keyframes splash-clean {
+        from {
+          clip-path: inset(0 0 0 0);
+        }
+        to {
+          clip-path: inset(0 0 0 100%);
+        }
+      }
+      @keyframes splash-wipe {
+        85% {
+          opacity: 1;
+        }
+        to {
+          transform: translateX(32px);
+          opacity: 0;
+        }
+      }
+      @keyframes splash-dot {
+        to {
+          transform: scale(1);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .splash__smudge,
+        .splash__wiper {
+          display: none;
+        }
+        .splash__dot {
+          animation: none;
+          transform: scale(1);
+        }
+      }
+    </style>
   </head>
 
   <body>
+    <div id="splash" class="splash" aria-hidden="true">
+      <div class="splash__stage">
+        <span class="splash__smudge"></span>
+        <span class="splash__wiper"></span>
+        <span class="splash__dot"></span>
+      </div>
+    </div>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

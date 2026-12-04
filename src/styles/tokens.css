@@ -1,0 +1,105 @@
+/*
+ * Pırıl tasarım sistemi: "Sabunlu" yönü.
+ * Bileşenler yalnızca bu dosyadaki değişkenleri kullanır; ham renk ya da piksel değeri yazılmaz.
+ *
+ * Tema: Her renk light-dark(açık, koyu) ile tek satırda tanımlanır. Hangisinin kullanılacağını
+ * color-scheme belirler: varsayılan olarak sistem teması izlenir, <html data-theme="light|dark">
+ * ise elle seçimi zorlar.
+ */
+
+:root {
+  color-scheme: light dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root {
+  /* ---------- Tipografi ---------- */
+  --font-sans: "Onest", system-ui, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --text-xs: 0.75rem;    /* 12px: etiket, ipucu */
+  --text-sm: 0.8125rem;  /* 13px: ikincil metin */
+  --text-base: 0.875rem; /* 14px: gövde (masaüstü yoğunluğu) */
+  --text-md: 1rem;       /* 16px: vurgulu gövde */
+  --text-lg: 1.25rem;    /* 20px: bölüm başlığı */
+  --text-xl: 1.75rem;    /* 28px: sayfa başlığı */
+  --text-2xl: 2.5rem;    /* 40px: büyük sayılar */
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-bold: 700;
+
+  --leading-tight: 1.15;
+  --leading-normal: 1.5;
+  --tracking-tight: -0.02em;
+
+  /* ---------- Boşluk (4px tabanlı) ---------- */
+  --space-1: 0.25rem; /* 4 */
+  --space-2: 0.5rem;  /* 8 */
+  --space-3: 0.75rem; /* 12 */
+  --space-4: 1rem;    /* 16 */
+  --space-5: 1.5rem;  /* 24 */
+  --space-6: 2rem;    /* 32 */
+  --space-7: 3rem;    /* 48 */
+  --space-8: 4rem;    /* 64 */
+
+  /* ---------- Köşe yarıçapı ---------- */
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 10px;
+  --radius-full: 999px;
+
+  /* ---------- Hareket ---------- */
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --dur-slow: 400ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* ---------- Katmanlar ---------- */
+  --z-overlay: 100;
+  --z-splash: 1000;
+
+  /* ---------- Renkler: light-dark(açık, koyu) ---------- */
+  --color-bg: light-dark(#f7f8f8, #141618);             /* sayfa zemini */
+  --color-surface: light-dark(#ffffff, #1b1e21);        /* kart, panel */
+  --color-surface-sunken: light-dark(#eef0f1, #202428); /* içe gömük alan, seçili menü */
+  --color-line: light-dark(#e3e6e8, #2a2f34);           /* ince ayraç */
+  --color-line-strong: light-dark(#cdd2d6, #3a4046);    /* belirgin kenar, hover */
+
+  --color-text: light-dark(#191c1f, #eceef0);           /* grafit */
+  --color-text-muted: light-dark(#5c636a, #a2a9b0);     /* ikincil metin (AA) */
+  --color-text-subtle: light-dark(#8a9096, #737a81);    /* yer tutucu, pasif */
+
+  /*
+   * Tek vurgu: domates-mercan.
+   * --color-accent canlı tondur; çubuk, gösterge ve dekor içindir.
+   * --color-accent-strong metin ve buton zeminidir; WCAG AA kontrastını sağlar.
+   */
+  --color-accent: light-dark(#f2502e, #ff6a4a);
+  --color-accent-strong: light-dark(#c9381a, #ff6a4a);
+  --color-accent-strong-hover: light-dark(#b03015, #ff8468);
+  --color-accent-soft: light-dark(#fdeae5, #3a211b);
+  --color-on-accent: light-dark(#ffffff, #141618);
+
+  /* Durum renkleri. Hata, vurgudan ayrışsın diye daha koyu ve morumsu bir kırmızı. */
+  --color-danger: light-dark(#a3192f, #ff8597);
+  --color-danger-soft: light-dark(#fbe8eb, #3b1d23);
+  --color-success: light-dark(#1d7a4e, #5dcf95);
+  --color-success-soft: light-dark(#e3f4ea, #17301f);
+  --color-warning: light-dark(#94590a, #f2b85a);
+  --color-warning-soft: light-dark(#fbf0dc, #352a15);
+
+  --color-focus: light-dark(#c9381a, #ff8468);
+
+  /* Gölge yalnızca açılır menü gibi yüzen öğelerde kullanılır. */
+  --shadow-color: light-dark(rgb(25 28 31 / 0.1), rgb(0 0 0 / 0.4));
+  --shadow-pop: 0 8px 24px var(--shadow-color), 0 1px 3px var(--shadow-color);
+}

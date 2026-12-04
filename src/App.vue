@@ -1,22 +1,10 @@
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import AppShell from "./components/AppShell.vue";
+import DesignPreview from "./views/DesignPreview.vue";
+</script>
 
 <template>
-  <main class="placeholder">
-    <h1>Pırıl</h1>
-    <p>İskelet hazır. Tasarım Adım 3'te geliyor.</p>
-  </main>
+  <AppShell>
+    <DesignPreview />
+  </AppShell>
 </template>
-
-<style>
-body {
-  margin: 0;
-  font-family: system-ui, sans-serif;
-}
-
-.placeholder {
-  display: grid;
-  place-content: center;
-  min-height: 100vh;
-  text-align: center;
-}
-</style>
