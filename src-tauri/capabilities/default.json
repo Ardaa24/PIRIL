@@ -10,6 +10,8 @@
     "allow-apply-startup-change",
     "allow-scan-cleanup",
     "allow-run-cleanup",
-    "allow-list-changes"
+    "allow-list-changes",
+    "allow-preview-undo",
+    "allow-apply-undo"
   ]
 }

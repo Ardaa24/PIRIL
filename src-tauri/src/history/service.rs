@@ -1,4 +1,5 @@
 use super::model::{HistoryEntry, HistoryEvent};
+use super::undo;
 use crate::error::AppResult;
 use crate::journal::{ChangeJournal, JournalChange, StoredEntry};
 
@@ -8,7 +9,18 @@ pub fn list(journal: &ChangeJournal) -> AppResult<Vec<HistoryEntry>> {
 }
 
 fn build(stored: Vec<StoredEntry>) -> Vec<HistoryEntry> {
-    let mut entries: Vec<HistoryEntry> = stored.into_iter().map(to_history).collect();
+    let undoable: Vec<bool> = stored
+        .iter()
+        .map(|entry| undo::is_undoable(&stored, entry.id))
+        .collect();
+    let mut entries: Vec<HistoryEntry> = stored
+        .into_iter()
+        .zip(undoable)
+        .map(|(entry, undoable)| HistoryEntry {
+            undoable,
+            ..to_history(entry)
+        })
+        .collect();
 
     let links: Vec<(usize, usize)> = entries
         .iter()
@@ -32,6 +44,7 @@ fn to_history(stored: StoredEntry) -> HistoryEntry {
             event: HistoryEvent::Unreadable,
             undo_of: None,
             undone_by: None,
+            undoable: false,
         };
     };
 
@@ -41,6 +54,7 @@ fn to_history(stored: StoredEntry) -> HistoryEntry {
         event: to_event(&entry.change),
         undo_of: entry.undo_of,
         undone_by: None,
+        undoable: false,
     }
 }
 
@@ -81,7 +95,7 @@ mod tests {
                     registry_path: String::new(),
                     value_name: "Uygulama.lnk".into(),
                     before_hex: None,
-                    after_hex: after_hex.into(),
+                    after_hex: Some(after_hex.into()),
                 }),
                 undo_of,
             }),
@@ -99,6 +113,14 @@ mod tests {
         let ids: Vec<usize> = entries.iter().map(|entry| entry.id).collect();
         assert_eq!(ids, [2, 1, 0]);
         assert_eq!(entries[2].undone_by, Some(2));
+        assert!(
+            !entries[2].undoable,
+            "geri alınmış kayıt tekrar geri alınamaz"
+        );
+        assert!(
+            !entries[0].undoable,
+            "geri alma kaydının kendisi geri alınamaz"
+        );
         assert_eq!(entries[1].event, HistoryEvent::Unreadable);
         assert_eq!(
             entries[2].event,

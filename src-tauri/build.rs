@@ -8,6 +8,8 @@ const APP_COMMANDS: &[&str] = &[
     "scan_cleanup",
     "run_cleanup",
     "list_changes",
+    "preview_undo",
+    "apply_undo",
 ];
 
 fn main() {

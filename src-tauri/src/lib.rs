@@ -40,6 +40,8 @@ pub fn run() {
             cleanup::commands::scan_cleanup,
             cleanup::commands::run_cleanup,
             history::commands::list_changes,
+            history::commands::preview_undo,
+            history::commands::apply_undo,
         ])
         .run(tauri::generate_context!())
         .expect("Pırıl başlatılamadı");

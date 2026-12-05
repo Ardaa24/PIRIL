@@ -44,4 +44,6 @@ pub struct HistoryEntry {
     pub undo_of: Option<usize>,
     /// Bu kayıt daha sonra geri alındıysa, geri alan kaydın kimliği.
     pub undone_by: Option<usize>,
+    /// Kurallara göre Geri Al düğmesi gösterilebilir mi? (Çakışma, onay anında denetlenir.)
+    pub undoable: bool,
 }
