@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::catalog::ProtectedReason;
 
@@ -34,6 +34,84 @@ pub struct AppPackage {
     pub group: AppGroup,
     /// Doluysa paket dokunulmaz listededir; nedeni burada yazar.
     pub protected_reason: Option<ProtectedReason>,
+    /// Microsoft Store imzalı mı? Öyleyse dosyaları silinmiş olsa bile Store'dan
+    /// yeniden kurulabilir.
+    pub from_store: bool,
+}
+
+/// Kuru çalıştırma sonucu: Onaylanırsa tam olarak neyin kaldırılacağı.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RemovalPlan {
+    pub items: Vec<PlannedRemoval>,
+    /// İstenip de kaldırılmayacak olanlar (korunuyor ya da artık kurulu değil).
+    pub rejected: Vec<RemovalResult>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlannedRemoval {
+    pub family_name: String,
+    pub full_name: String,
+    pub display_name: String,
+    pub publisher: String,
+    pub version: String,
+    pub size_bytes: Option<u64>,
+    pub from_store: bool,
+}
+
+/// Bir paketin kaldırma sonucu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RemovalOutcome {
+    Removed,
+    /// İşlem anında zaten kurulu değildi.
+    AlreadyRemoved,
+    /// Dokunulmaz listede; hiç denenmedi.
+    Protected,
+    /// Listede yok (kimlik paketi, sistem paketi ya da bilinmeyen ad); hiç denenmedi.
+    NotFound,
+    /// Uygulama ya da bir parçası kullanımda.
+    InUse,
+    Failed,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RemovalResult {
+    pub family_name: String,
+    /// Paket bulunamadıysa aile adı.
+    pub display_name: String,
+    pub outcome: RemovalOutcome,
+    /// Windows'un hata metni (varsa).
+    pub message: Option<String>,
+}
+
+/// `apps.removed` kaydı: Kaldırmadan ÖNCE yazılır. Geri Al için paketin tam adı ve kurulum
+/// yeri (dosyalar duruyor mu?), Store'a yönlendirmek için aile adı saklanır.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppRemovedRecord {
+    pub family_name: String,
+    pub full_name: String,
+    pub name: String,
+    pub display_name: String,
+    pub publisher: String,
+    pub version: String,
+    pub install_location: Option<String>,
+    pub from_store: bool,
+}
+
+/// `apps.removalFailed` kaydı: Kayıt yazıldıktan sonra kaldırma başarısız olursa yazılır;
+/// böylece Geçmiş, gerçekleşmemiş bir kaldırmayı geri almaya çalışmaz.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppRemovalFailedRecord {
+    pub family_name: String,
+    pub full_name: String,
+    pub display_name: String,
+    pub outcome: RemovalOutcome,
+    pub message: Option<String>,
 }
 
 /// İmza türü: Windows'un parçası mı, Store'dan mı, başka bir yerden mi?

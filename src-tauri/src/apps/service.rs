@@ -8,15 +8,20 @@ use crate::error::AppResult;
 
 /// Bu kullanıcıya kurulu hazır uygulamaları gruplara ayrılmış ve sıralanmış olarak döndürür.
 pub fn list_apps() -> AppResult<Vec<AppPackage>> {
-    let mut apps: Vec<AppPackage> = system::read_user_packages()?
-        .into_iter()
-        .filter(is_listed)
-        .map(classify)
-        .collect();
-
+    let mut apps = current_apps()?;
     measure_sizes(&mut apps);
     sort(&mut apps);
     Ok(apps)
+}
+
+/// Listedeki uygulamaların o anki hâli, boyutlar ölçülmeden. Kaldırma bunu kullanarak
+/// arayüzden gelen her adı işlem anında yeniden doğrular.
+pub fn current_apps() -> AppResult<Vec<AppPackage>> {
+    Ok(system::read_user_packages()?
+        .into_iter()
+        .filter(is_listed)
+        .map(classify)
+        .collect())
 }
 
 /// Boyutları birkaç thread'e bölerek hesaplar; iş çoğunlukla diskte beklemek olduğu için
@@ -62,6 +67,7 @@ fn classify(package: RawPackage) -> AppPackage {
     };
 
     AppPackage {
+        from_store: package.signature == Signature::Store,
         family_name: package.family_name,
         full_name: package.full_name,
         name: package.name,
@@ -82,7 +88,7 @@ fn sort(apps: &mut [AppPackage]) {
 
 /// Klasördeki dosyaların toplam boyutu. Bağlantılar (symlink / junction) izlenmez, böylece
 /// başka bir klasör iki kez sayılmaz. Kök klasör okunamazsa `None`.
-fn folder_size(root: &Path) -> Option<u64> {
+pub fn folder_size(root: &Path) -> Option<u64> {
     let mut total = 0;
     let mut pending = vec![fs::read_dir(root).ok()?];
 
