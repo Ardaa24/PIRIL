@@ -34,6 +34,19 @@ export function formatCount(value: number): string {
   return countFormat.format(value);
 }
 
+const dateTimeFormat = new Intl.DateTimeFormat(LOCALE, {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/** Unix milisaniye -> "5 Ara 2026 17:03" */
+export function formatDateTime(timestampMs: number): string {
+  return dateTimeFormat.format(new Date(timestampMs));
+}
+
 /** Oranı yüzdeye çevirir; toplam sıfırsa 0 döner. */
 export function toPercent(part: number, total: number): number {
   return total > 0 ? (part / total) * 100 : 0;
