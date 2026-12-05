@@ -1,9 +1,13 @@
-//! Windows'un paket yöneticisinden (WinRT `PackageManager`) okuma.
-//! Bu dosya sadece veriyi okur; hiçbir şeyi değiştirmez.
+//! Windows'un paket yöneticisiyle (WinRT `PackageManager`) konuşan tek dosya.
+//! Değişiklik yapan iki çağrı (kaldırma ve yeniden kayıt) sadece bu kullanıcıyı etkiler.
 
 use windows::ApplicationModel::{Package, PackageSignatureKind};
-use windows::Management::Deployment::{PackageManager, PackageTypes};
-use windows::core::HSTRING;
+use windows::Management::Deployment::{
+    DeploymentOptions, PackageManager, PackageTypes, PackageVolume,
+};
+use windows::Win32::UI::Shell::ShellExecuteW;
+use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+use windows::core::{HSTRING, w};
 
 use super::model::{RawPackage, RemovalOutcome, Signature};
 use crate::error::{AppError, AppResult};
@@ -50,6 +54,57 @@ pub fn remove_for_current_user(full_name: &str) -> Result<(), RemoveFailure> {
         outcome: classify_failure(error.code().0),
         message: error.message(),
     })
+}
+
+/// Bu aileden bir paket şu an bu kullanıcıya kurulu mu?
+pub fn is_installed_for_user(family_name: &str) -> AppResult<bool> {
+    let manager = PackageManager::new().map_err(system_error)?;
+    let mut packages = manager
+        .FindPackagesByUserSecurityIdPackageFamilyName(&HSTRING::new(), &HSTRING::from(family_name))
+        .map_err(system_error)?
+        .into_iter();
+    Ok(packages.next().is_some())
+}
+
+/// Sistemde duran (staged) paketi bu kullanıcı için yeniden kaydeder. İnternete çıkmaz:
+/// Windows, paketin bilgisayardaki dosyalarını kullanır; dosyalar yoksa hata döner.
+pub fn register_by_family_name(family_name: &str) -> AppResult<()> {
+    let manager = PackageManager::new().map_err(system_error)?;
+    manager
+        .RegisterPackageByFamilyNameAndOptionalPackagesAsync(
+            &HSTRING::from(family_name),
+            // Bağımlılık, veri birimi ve isteğe bağlı paket verilmez: Windows paketin
+            // kendi bildirimindekileri kullanır. Tür, metodun imzasından çıkarılır.
+            None,
+            DeploymentOptions::None,
+            None::<&PackageVolume>,
+            None,
+        )
+        .and_then(|operation| operation.join())
+        .map(|_| ())
+        .map_err(system_error)
+}
+
+/// Microsoft Store'un bu uygulamanın sayfasını açmasını ister. Pırıl'ın kendisi internete
+/// istek göndermez; `ms-windows-store:` bağlantısını Windows, Store uygulamasına verir.
+pub fn open_store_page(family_name: &str) -> AppResult<()> {
+    // Aile adı "Ad_YayıncıKimliği" biçimindedir; başka karakter bağlantıyı bozabilir.
+    let valid = !family_name.is_empty()
+        && family_name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'));
+    if !valid {
+        return Err(AppError::NotFound);
+    }
+
+    let uri = HSTRING::from(format!("ms-windows-store://pdp/?PFN={family_name}"));
+    let result = unsafe { ShellExecuteW(None, w!("open"), &uri, None, None, SW_SHOWNORMAL) };
+    // ShellExecuteW başarıda 32'den büyük bir değer döndürür.
+    if result.0 as isize > 32 {
+        Ok(())
+    } else {
+        Err(AppError::System("Microsoft Store açılamadı.".to_owned()))
+    }
 }
 
 /// Windows'un dağıtım hata kodlarını kullanıcıya anlamlı sonuçlara çevirir.
