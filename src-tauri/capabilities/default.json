@@ -16,6 +16,7 @@
     "allow-create-restore-point",
     "allow-list-apps",
     "allow-preview-app-removal",
-    "allow-remove-apps"
+    "allow-remove-apps",
+    "allow-open-store-page"
   ]
 }

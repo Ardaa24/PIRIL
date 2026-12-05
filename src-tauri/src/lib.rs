@@ -51,6 +51,7 @@ pub fn run() {
             history::commands::list_changes,
             history::commands::preview_undo,
             history::commands::apply_undo,
+            history::commands::open_store_page,
             restore_point::commands::create_restore_point,
             apps::commands::list_apps,
             apps::commands::preview_app_removal,
