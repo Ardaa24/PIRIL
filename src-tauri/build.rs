@@ -11,6 +11,7 @@ const APP_COMMANDS: &[&str] = &[
     "preview_undo",
     "apply_undo",
     "create_restore_point",
+    "list_apps",
 ];
 
 fn main() {
