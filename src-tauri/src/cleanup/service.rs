@@ -152,4 +152,23 @@ mod tests {
 
         fs::remove_dir_all(&root).unwrap();
     }
+
+    /// Bu makinedeki gerçek klasörleri SADECE TARAR; hiçbir şey silmez.
+    /// Elle çalıştırılır: `cargo test --release scans_this_machine -- --ignored --nocapture`
+    #[test]
+    #[ignore = "gerçek sistem verisi okur"]
+    fn scans_this_machine() {
+        let started = std::time::Instant::now();
+        let categories = super::scan();
+        for category in &categories {
+            println!(
+                "{:<14} dosya={:<7} bayt={:<12} yonetici={}",
+                format!("{:?}", category.target),
+                category.file_count,
+                category.total_bytes,
+                category.requires_admin
+            );
+        }
+        println!("Sure: {:?}", started.elapsed());
+    }
 }
