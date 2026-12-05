@@ -53,6 +53,8 @@ pub fn run() {
             history::commands::apply_undo,
             restore_point::commands::create_restore_point,
             apps::commands::list_apps,
+            apps::commands::preview_app_removal,
+            apps::commands::remove_apps,
         ])
         .run(tauri::generate_context!())
         .expect("Pırıl başlatılamadı");
