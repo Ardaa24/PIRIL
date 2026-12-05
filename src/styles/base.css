@@ -75,11 +75,15 @@ select {
   white-space: nowrap;
 }
 
-/* Hareket azaltma tercihine saygı: animasyonlar anında biter. */
+/*
+ * Hareket azaltma tercihine saygı: animasyonlar anında biter.
+ * İstisna `.gentle-motion`: içindeki öğeler kendi azaltılmış hâllerini tanımlar ve
+ * sadece yer değiştirmeyen efektler (opaklık, çizgi çizme) kullanır.
+ */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *:not(.gentle-motion, .gentle-motion *),
+  *:not(.gentle-motion, .gentle-motion *)::before,
+  *:not(.gentle-motion, .gentle-motion *)::after {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
