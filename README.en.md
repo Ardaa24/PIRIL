@@ -34,17 +34,19 @@ Every operation that changes your system (disabling a startup item, uninstalling
 | Idle RAM | as low as possible | Pırıl process ~5 MB; ~170 MB private memory including WebView2 |
 | Idle CPU | ~0% | ~0% (0.03% over 10 s) |
 | App binary | small | 4.3 MB |
+| With the monitor screen open | low | 0.2–1% total CPU; Pırıl process ~12 MB |
+| With the window minimized | ~0% | Pırıl process 0 ms CPU (monitoring fully stops) |
 
 Measured on Windows 11, a 12-core laptop, release build, 3 runs. Most of the RAM belongs to Windows' shared WebView2 component (mainly its GPU process).
 
-System data is collected only while the relevant screen is open; monitoring stops while the window is hidden.
+System data is collected every 2 seconds, only while the relevant screen is open. When the window is minimized, WebView2 is told it is not visible; monitoring and rendering stop.
 
 ## Roadmap
 
 - [x] Project skeleton (Tauri 2 + Rust + Vue 3)
-- [ ] Repository setup and documentation
-- [ ] Design system and splash screen
-- [ ] System monitor (CPU, RAM, disk, processes)
+- [x] Repository setup and documentation
+- [x] Design system and splash screen
+- [x] System monitor (CPU, RAM, disk, processes)
 - [ ] Startup apps manager
 - [ ] Temporary file cleanup
 - [ ] Change log, Undo and restore point infrastructure
