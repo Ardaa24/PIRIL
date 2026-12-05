@@ -5,6 +5,8 @@ const APP_COMMANDS: &[&str] = &[
     "list_startup_items",
     "preview_startup_change",
     "apply_startup_change",
+    "scan_cleanup",
+    "run_cleanup",
 ];
 
 fn main() {

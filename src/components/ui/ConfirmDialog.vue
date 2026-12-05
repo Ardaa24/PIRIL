@@ -14,8 +14,10 @@ const props = withDefaults(
     confirmLabel: string;
     cancelLabel?: string;
     busy?: boolean;
+    /** Geri alınamayan işlemlerde "danger". */
+    confirmVariant?: "primary" | "danger";
   }>(),
-  { cancelLabel: "Vazgeç", busy: false },
+  { cancelLabel: "Vazgeç", busy: false, confirmVariant: "primary" },
 );
 
 const emit = defineEmits<{ confirm: []; cancel: [] }>();
@@ -48,7 +50,7 @@ function handleCancel(event: Event): void {
     </div>
     <div class="dialog__actions">
       <BaseButton :disabled="busy" @click="emit('cancel')">{{ cancelLabel }}</BaseButton>
-      <BaseButton variant="primary" :disabled="busy" @click="emit('confirm')">
+      <BaseButton :variant="confirmVariant" :disabled="busy" @click="emit('confirm')">
         {{ confirmLabel }}
       </BaseButton>
     </div>
