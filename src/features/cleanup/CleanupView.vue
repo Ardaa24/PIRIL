@@ -2,6 +2,7 @@
 import BaseButton from "../../components/ui/BaseButton.vue";
 import ConfirmDialog from "../../components/ui/ConfirmDialog.vue";
 import { formatBytes, formatCount } from "../../core/format";
+import CleanupInspecting from "./components/CleanupInspecting.vue";
 import CleanupRow from "./components/CleanupRow.vue";
 import { TARGET_TEXT } from "./types";
 import { useCleanup } from "./useCleanup";
@@ -9,6 +10,8 @@ import { useCleanup } from "./useCleanup";
 const {
   categories,
   scanning,
+  inspecting,
+  steps,
   error,
   selected,
   selectedCategories,
@@ -27,7 +30,9 @@ const {
 </script>
 
 <template>
-  <div class="cleanup">
+  <CleanupInspecting v-if="inspecting" :steps="steps" />
+
+  <div v-else class="cleanup">
     <header class="cleanup__header">
       <div>
         <h1 class="cleanup__title">Temizlik</h1>
@@ -36,7 +41,7 @@ const {
           dosyalar silinir; kullanımda olanlara dokunulmaz.
         </p>
       </div>
-      <BaseButton variant="ghost" :disabled="scanning || cleaning" @click="scan">
+      <BaseButton variant="ghost" :disabled="scanning || cleaning" @click="scan()">
         Yeniden tara
       </BaseButton>
     </header>
@@ -57,13 +62,11 @@ const {
     <section class="summary" aria-live="polite">
       <div>
         <p class="summary__label">Seçilenler</p>
-        <p class="summary__value num">{{ scanning ? "Taranıyor…" : formatBytes(selectedBytes) }}</p>
+        <p class="summary__value num">
+          {{ scanning ? "Güncelleniyor…" : formatBytes(selectedBytes) }}
+        </p>
         <p class="summary__detail num">
-          {{
-            scanning
-              ? "Hiçbir şey silinmez, sadece sayılır. Dolu klasörlerde birkaç saniye sürebilir."
-              : `${formatCount(selectedFiles)} dosya`
-          }}
+          {{ scanning ? "Kalanlar yeniden sayılıyor." : `${formatCount(selectedFiles)} dosya` }}
         </p>
       </div>
       <BaseButton
@@ -116,6 +119,13 @@ const {
   flex-direction: column;
   gap: var(--space-4);
   max-width: 60rem;
+  animation: cleanup-in var(--dur-slow) var(--ease-out);
+}
+
+@keyframes cleanup-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .cleanup__header {
