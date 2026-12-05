@@ -6,6 +6,7 @@ mod error;
 mod journal;
 mod monitor;
 mod startup;
+mod window_background;
 mod window_visibility;
 
 use std::sync::Arc;
@@ -24,8 +25,10 @@ pub fn run() {
             // (%APPDATA%\com.piril.app). Hiçbir yere gönderilmez.
             let journal_path = app.path().app_data_dir()?.join(JOURNAL_FILE_NAME);
             app.manage(Arc::new(ChangeJournal::new(journal_path)));
+            window_background::apply_theme_background(app)?;
             Ok(())
         })
+        .on_page_load(window_background::show_when_loaded)
         .on_window_event(window_visibility::handle_window_event)
         .invoke_handler(tauri::generate_handler![
             monitor::commands::system_snapshot,
