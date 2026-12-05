@@ -2,6 +2,7 @@
 #[cfg(not(windows))]
 compile_error!("Pırıl yalnızca Windows için derlenir.");
 
+mod cleanup;
 mod error;
 mod journal;
 mod monitor;
