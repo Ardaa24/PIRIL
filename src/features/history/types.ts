@@ -20,4 +20,17 @@ export type HistoryEntry = HistoryEvent & {
   timestampMs: number | null;
   undoOf: number | null;
   undoneBy: number | null;
+  undoable: boolean;
 };
+
+/** Geri Al için kuru çalıştırma sonucu. */
+export interface UndoPlan {
+  entryId: number;
+  itemName: string;
+  enabledAfter: boolean;
+  registryPath: string;
+  valueName: string;
+  currentValueHex: string | null;
+  /** `null`: değer silinecek (Windows bunu "açık" sayar). */
+  restoreValueHex: string | null;
+}
