@@ -7,6 +7,8 @@
     "allow-system-snapshot",
     "allow-list-startup-items",
     "allow-preview-startup-change",
-    "allow-apply-startup-change"
+    "allow-apply-startup-change",
+    "allow-scan-cleanup",
+    "allow-run-cleanup"
   ]
 }
