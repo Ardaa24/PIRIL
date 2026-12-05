@@ -4,6 +4,7 @@
  * Adım 4'te yerini gerçek "Genel bakış" paneline bırakacak.
  */
 import BaseButton from "../components/ui/BaseButton.vue";
+import MeterBar from "../components/ui/MeterBar.vue";
 
 const SWATCHES = [
   { token: "--color-accent", label: "Vurgu" },
@@ -38,12 +39,12 @@ const TYPE_SCALE = [
       <article class="metric">
         <p class="metric__label">Bellek</p>
         <p class="metric__value num">%42</p>
-        <div class="meter"><span class="meter__fill" style="width: 42%"></span></div>
+        <MeterBar :value="42" label="Bellek kullanımı" class="metric__meter" />
       </article>
       <article class="metric">
         <p class="metric__label">İşlemci</p>
         <p class="metric__value num">%7</p>
-        <div class="meter"><span class="meter__fill" style="width: 7%"></span></div>
+        <MeterBar :value="7" label="İşlemci kullanımı" class="metric__meter" />
       </article>
       <article class="metric">
         <p class="metric__label">Geçici dosyalar</p>
@@ -136,20 +137,8 @@ const TYPE_SCALE = [
   line-height: 1;
 }
 
-.meter {
-  width: 100%;
-  height: 6px;
+.metric__meter {
   margin-top: var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--color-surface-sunken);
-  overflow: hidden;
-}
-
-.meter__fill {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--color-accent);
 }
 
 .block {
