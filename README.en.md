@@ -47,7 +47,7 @@ System data is collected every 2 seconds, only while the relevant screen is open
 - [x] Repository setup and documentation
 - [x] Design system and splash screen
 - [x] System monitor (CPU, RAM, disk, processes)
-- [ ] Startup apps manager
+- [x] Startup apps manager
 - [ ] Temporary file cleanup
 - [ ] Change log, Undo and restore point infrastructure
 - [ ] Removing preinstalled apps (with a protected list)

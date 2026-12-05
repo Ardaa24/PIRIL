@@ -47,7 +47,7 @@ Sistem verileri sadece ilgili ekran açıkken, 2 saniyede bir toplanır. Pencere
 - [x] Repo düzeni ve belgeler
 - [x] Tasarım sistemi ve açılış ekranı
 - [x] Sistem izleme paneli (CPU, RAM, disk, işlemler)
-- [ ] Başlangıç uygulamaları yöneticisi
+- [x] Başlangıç uygulamaları yöneticisi
 - [ ] Geçici dosya temizliği
 - [ ] Değişiklik kaydı, Geri Al ve geri yükleme noktası altyapısı
 - [ ] Hazır gelen uygulamaları kaldırma (koruma listesiyle)
