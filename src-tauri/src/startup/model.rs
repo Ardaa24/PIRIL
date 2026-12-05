@@ -1,6 +1,9 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
-use super::location::StartupLocation;
+use std::path::Path;
+
+use super::approval;
+use super::location::{Source, StartupLocation};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -38,7 +41,7 @@ pub struct ChangePlan {
 }
 
 /// Değişiklik kaydına (journal) yazılan ayrıntı. Geri Al için önceki değeri de saklar.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StartupChangeRecord {
     pub location: StartupLocation,
@@ -46,5 +49,30 @@ pub struct StartupChangeRecord {
     pub value_name: String,
     /// Değişiklikten önceki değer; hiç yoksa `null`.
     pub before_hex: Option<String>,
-    pub after_hex: String,
+    /// Değişiklikten sonraki değer; `null` ise değer silinmiştir (Geri Al bunu yapabilir).
+    pub after_hex: Option<String>,
+}
+
+impl StartupChangeRecord {
+    /// Değişiklikten sonra öğe açık mı? Değer yoksa ya da okunamıyorsa Windows gibi "açık" sayılır.
+    pub fn enabled_after(&self) -> bool {
+        approval::is_enabled(
+            self.after_hex
+                .as_deref()
+                .and_then(approval::from_hex)
+                .as_deref(),
+        )
+    }
+
+    /// Kullanıcıya gösterilecek ad: Başlangıç klasöründeki dosyalarda uzantı atılır
+    /// (listedeki adla aynı olsun diye).
+    pub fn display_name(&self) -> String {
+        match self.location.source() {
+            Source::Folder { .. } => Path::new(&self.value_name).file_stem().map_or_else(
+                || self.value_name.clone(),
+                |stem| stem.to_string_lossy().into_owned(),
+            ),
+            Source::Registry(_) => self.value_name.clone(),
+        }
+    }
 }

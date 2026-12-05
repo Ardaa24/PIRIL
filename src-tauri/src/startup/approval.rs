@@ -24,6 +24,11 @@ pub fn is_enabled(value: Option<&[u8]>) -> bool {
     }
 }
 
+/// Windows'un yazdığı biçimde mi: 12 bayt ve bilinen bir bayrak.
+pub fn is_valid(bytes: &[u8]) -> bool {
+    bytes.len() == VALUE_LEN && matches!(bytes[0], 0x02 | 0x03 | 0x06 | 0x07)
+}
+
 pub fn encode(enabled: bool, now: SystemTime) -> [u8; VALUE_LEN] {
     let mut value = [0u8; VALUE_LEN];
     if enabled {
@@ -48,6 +53,13 @@ pub fn to_hex(bytes: &[u8]) -> String {
         .map(|byte| format!("{byte:02X}"))
         .collect::<Vec<_>>()
         .join(" ")
+}
+
+/// `to_hex` çıktısını baytlara geri çevirir. Biçim bozuksa `None`.
+pub fn from_hex(text: &str) -> Option<Vec<u8>> {
+    text.split_whitespace()
+        .map(|pair| u8::from_str_radix(pair, 16).ok())
+        .collect()
 }
 
 #[cfg(test)]
@@ -92,5 +104,21 @@ mod tests {
     #[test]
     fn hex_is_upper_case_and_spaced() {
         assert_eq!(to_hex(&[0x03, 0x0a, 0xff]), "03 0A FF");
+    }
+
+    #[test]
+    fn hex_round_trips_and_rejects_garbage() {
+        let bytes = encode(false, SystemTime::now());
+        assert_eq!(from_hex(&to_hex(&bytes)).unwrap(), bytes);
+        assert_eq!(from_hex("").unwrap(), Vec::<u8>::new());
+        assert!(from_hex("03 ZZ").is_none());
+    }
+
+    #[test]
+    fn validity_requires_length_and_known_flag() {
+        assert!(is_valid(&encode(true, SystemTime::now())));
+        assert!(is_valid(&encode(false, SystemTime::now())));
+        assert!(!is_valid(&[0x02, 0, 0]));
+        assert!(!is_valid(&[0x09; 12]));
     }
 }

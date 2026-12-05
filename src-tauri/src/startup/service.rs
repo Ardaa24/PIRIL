@@ -8,9 +8,8 @@ use super::location::{Hive, Source, StartupLocation, startup_subfolder};
 use super::model::{ChangePlan, LockReason, StartupChangeRecord, StartupItem};
 use super::protection;
 use crate::error::{AppError, AppResult};
-use crate::journal::ChangeJournal;
+use crate::journal::{ChangeJournal, JournalChange};
 
-const JOURNAL_KIND: &str = "startup.setEnabled";
 /// Başlangıç klasörlerinde Windows'un kendi ayar dosyası; bir uygulama değildir.
 const FOLDER_IGNORED_FILES: &[&str] = &["desktop.ini"];
 
@@ -59,20 +58,44 @@ pub fn apply_change(id: &str, enable: bool, journal: &ChangeJournal) -> AppResul
     let before = read_approved_value(item.location, &value_name);
     let after = approval::encode(enable, SystemTime::now());
 
-    journal.record(
-        JOURNAL_KIND,
-        &StartupChangeRecord {
-            location: item.location,
-            registry_path: item.location.approved_display_path(),
-            value_name: value_name.clone(),
-            before_hex: before.as_deref().map(approval::to_hex),
-            after_hex: approval::to_hex(&after),
-        },
-    )?;
+    journal.record(JournalChange::StartupSetEnabled(StartupChangeRecord {
+        location: item.location,
+        registry_path: item.location.approved_display_path(),
+        value_name: value_name.clone(),
+        before_hex: before.as_deref().map(approval::to_hex),
+        after_hex: Some(approval::to_hex(&after)),
+    }))?;
 
     open_approved_for_write(item.location)?.set_bytes(&value_name, Type::Bytes, &after)?;
     item.enabled = enable;
     Ok(item)
+}
+
+/// Geri Al için: Bir öğenin `StartupApproved` değerini okur. Değer yoksa `None`.
+pub fn read_approval(location: StartupLocation, value_name: &str) -> Option<Vec<u8>> {
+    read_approved_value(location, value_name)
+}
+
+/// Geri Al için: Değeri verilen baytlara döndürür; `None` ise değeri siler (Windows bunu
+/// "açık" sayar). Sadece kullanıcıya ait konumlarda ve geçerli biçimdeki değerlerle çalışır;
+/// kayıt dosyası elle bozulmuş olsa bile başka bir yere ya da biçime yazılamaz.
+pub fn restore_approval(
+    location: StartupLocation,
+    value_name: &str,
+    value: Option<&[u8]>,
+) -> AppResult<()> {
+    if matches!(location.hive(), Hive::LocalMachine) {
+        return Err(AppError::Locked);
+    }
+    let key = open_approved_for_write(location)?;
+    match value {
+        Some(bytes) if approval::is_valid(bytes) => {
+            key.set_bytes(value_name, Type::Bytes, bytes)?
+        }
+        Some(_) => return Err(AppError::NotUndoable),
+        None => key.remove_value(value_name)?,
+    }
+    Ok(())
 }
 
 /// Kimliği güncel listede arar ve değiştirilebilir olduğunu doğrular.

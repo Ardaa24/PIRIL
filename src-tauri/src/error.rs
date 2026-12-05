@@ -25,6 +25,26 @@ pub enum AppError {
     #[error("Bu öğe korunuyor ya da değiştirmek için yönetici izni gerekiyor.")]
     Locked,
 
+    #[error("Bu değişiklik geri alınamaz.")]
+    NotUndoable,
+
+    #[error("Bu değişiklik zaten geri alınmış.")]
+    AlreadyUndone,
+
+    #[error("Aynı ayarda daha yeni bir değişiklik var; önce onu geri al.")]
+    Superseded,
+
+    #[error(
+        "Bu ayar Pırıl'dan sonra başka biri tarafından değiştirilmiş. Geri almak o değişikliği ezerdi; bu yüzden yapılmadı."
+    )]
+    UndoConflict,
+
+    #[error("Windows işlemi başarısız: {0}")]
+    System(String),
+
+    #[error("Yönetici olarak çalışan işlem zamanında bitmedi.")]
+    ElevatedTimeout,
+
     #[error("Arka plan görevi tamamlanamadı")]
     BackgroundTask,
 

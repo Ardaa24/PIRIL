@@ -1,0 +1,50 @@
+import { formatBytes, formatCount } from "../../core/format";
+import { TARGET_TEXT } from "../cleanup/types";
+import { LOCATION_LABELS } from "../startup/types";
+import type { HistoryEntry } from "./types";
+
+export interface EntryText {
+  title: string;
+  detail: string;
+}
+
+/** Bir geçmiş kaydını kullanıcının okuyacağı cümlelere çevirir. */
+export function describeEntry(entry: HistoryEntry): EntryText {
+  switch (entry.kind) {
+    case "startupToggled":
+      return {
+        title: `“${entry.name}” açılışta ${entry.enabled ? "başlayacak" : "başlamayacak"}`,
+        detail:
+          (entry.undoOf !== null ? "Önceki bir değişikliğin geri alınması · " : "") +
+          LOCATION_LABELS[entry.location],
+      };
+    case "cleanupFinished": {
+      const skipped =
+        entry.skippedFiles > 0 ? ` · ${formatCount(entry.skippedFiles)} dosya kullanımdaydı` : "";
+      return {
+        title: `${TARGET_TEXT[entry.target].label} temizlendi`,
+        detail: `${formatBytes(entry.freedBytes)} boşaltıldı · ${formatCount(entry.deletedFiles)} dosya silindi${skipped}`,
+      };
+    }
+    case "cleanupStarted":
+      return {
+        title: "Temizlik başladı",
+        detail: entry.targets.map((target) => TARGET_TEXT[target].label).join(", "),
+      };
+    case "restorePointCreated":
+      return {
+        title: "Geri yükleme noktası oluşturuldu",
+        detail: entry.description,
+      };
+    case "unknown":
+      return {
+        title: "Tanınmayan kayıt",
+        detail: "Pırıl'ın daha yeni bir sürümü yazmış olabilir.",
+      };
+    case "unreadable":
+      return {
+        title: "Okunamayan kayıt",
+        detail: "Bu satır bozuk; diğer kayıtlar etkilenmez.",
+      };
+  }
+}

@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::target::CleanupTarget;
 
@@ -16,7 +16,7 @@ pub struct CleanupCategory {
 }
 
 /// Bir temizlik işleminin sonucu.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CleanupOutcome {
     pub deleted_files: u64,
@@ -35,7 +35,7 @@ impl CleanupOutcome {
 
 /// Değişiklik kaydına silmeden ÖNCE yazılan niyet.
 /// Geçici dosyalar kalıcı silinir; bu kayıt neyin, hangi kuralla silindiğini belgeler.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CleanupStartedRecord {
     pub targets: Vec<CleanupTarget>,
@@ -43,7 +43,7 @@ pub struct CleanupStartedRecord {
 }
 
 /// Silme bittikten sonra yazılan sonuç.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CleanupFinishedRecord {
     pub target: CleanupTarget,

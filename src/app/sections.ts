@@ -29,6 +29,11 @@ export const SECTIONS: readonly Section[] = [
   },
   { id: "apps", label: "Uygulamalar" },
   { id: "services", label: "Servisler" },
+  {
+    id: "history",
+    label: "Geçmiş",
+    view: defineAsyncComponent(() => import("../features/history/HistoryView.vue")),
+  },
 ];
 
 export const DEFAULT_SECTION_ID = "overview";

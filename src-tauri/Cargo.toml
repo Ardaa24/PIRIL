@@ -26,6 +26,20 @@ sysinfo = { version = "0.40.5", default-features = false, features = ["system", 
 thiserror = "2.0.21"
 # Tauri'nin kullandığı WebView2 sürümüyle aynı olmalı.
 webview2-com = "0.39"
+# webview2-com ile aynı sürüm: zaten derleniyor, ek derleme maliyeti yok.
+# Sadece geri yükleme noktası için gereken parçalar açılır.
+windows = { version = "0.62", features = [
+    "Win32_Security",
+    "Win32_System_Com",
+    "Win32_System_Ole",
+    "Win32_System_Registry",
+    "Win32_System_Restore",
+    "Win32_System_Threading",
+    "Win32_System_Variant",
+    "Win32_System_Wmi",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
 windows-registry = "0.101.0"
 windows-result = "0.101.0"
 
