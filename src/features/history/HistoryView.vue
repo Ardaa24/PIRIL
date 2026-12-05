@@ -1,9 +1,20 @@
 <script setup lang="ts">
 import BaseButton from "../../components/ui/BaseButton.vue";
+import ConfirmDialog from "../../components/ui/ConfirmDialog.vue";
 import HistoryRow from "./components/HistoryRow.vue";
 import { useHistory } from "./useHistory";
 
-const { entries, loading, error, reload } = useHistory();
+const {
+  entries,
+  loading,
+  error,
+  pendingPlan,
+  undoing,
+  reload,
+  requestUndo,
+  confirmUndo,
+  cancelUndo,
+} = useHistory();
 </script>
 
 <template>
@@ -22,11 +33,49 @@ const { entries, loading, error, reload } = useHistory();
     <p v-if="error" class="notice" role="alert">{{ error }}</p>
 
     <ul v-if="entries.length" class="panel">
-      <HistoryRow v-for="entry in entries" :key="entry.id" :entry="entry" />
+      <HistoryRow v-for="entry in entries" :key="entry.id" :entry="entry">
+        <template v-if="entry.undoable" #action>
+          <BaseButton variant="ghost" :disabled="undoing" @click="requestUndo(entry)">
+            Geri al
+          </BaseButton>
+        </template>
+      </HistoryRow>
     </ul>
     <p v-else-if="!loading && !error" class="history__empty">
       Henüz bir değişiklik yok. Pırıl bir şeyi değiştirdiğinde burada görünecek.
     </p>
+
+    <ConfirmDialog
+      :open="pendingPlan !== null"
+      :busy="undoing"
+      :title="pendingPlan ? `“${pendingPlan.itemName}” değişikliği geri alınsın mı?` : ''"
+      confirm-label="Geri al"
+      @confirm="confirmUndo"
+      @cancel="cancelUndo"
+    >
+      <template v-if="pendingPlan">
+        <p>
+          {{
+            pendingPlan.enabledAfter
+              ? "Bu uygulama Windows açılışında yeniden otomatik başlayacak."
+              : "Bu uygulama Windows açılışında artık otomatik başlamayacak."
+          }}
+        </p>
+
+        <dl class="plan">
+          <dt>Kayıt defteri</dt>
+          <dd>{{ pendingPlan.registryPath }}</dd>
+          <dt>Değer</dt>
+          <dd>{{ pendingPlan.valueName }}</dd>
+          <dt>Şu an</dt>
+          <dd>{{ pendingPlan.currentValueHex ?? "(yok)" }}</dd>
+          <dt>Yazılacak</dt>
+          <dd>{{ pendingPlan.restoreValueHex ?? "(değer silinecek, açık kabul edilir)" }}</dd>
+        </dl>
+
+        <p class="plan__note">Geri alma da Pırıl'ın değişiklik kaydına yazılır.</p>
+      </template>
+    </ConfirmDialog>
   </div>
 </template>
 
@@ -74,5 +123,32 @@ const { entries, loading, error, reload } = useHistory();
   border-radius: var(--radius);
   background: var(--color-danger-soft);
   color: var(--color-danger);
+}
+
+.plan {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-surface-sunken);
+  font-size: var(--text-sm);
+}
+
+.plan dt {
+  color: var(--color-text-muted);
+}
+
+.plan dd {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.plan__note {
+  font-size: var(--text-sm);
 }
 </style>
