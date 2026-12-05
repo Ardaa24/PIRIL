@@ -15,6 +15,7 @@ const APP_COMMANDS: &[&str] = &[
     "preview_app_removal",
     "remove_apps",
     "open_store_page",
+    "list_services",
 ];
 
 fn main() {

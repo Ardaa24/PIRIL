@@ -9,6 +9,7 @@ mod history;
 mod journal;
 mod monitor;
 mod restore_point;
+mod services;
 mod startup;
 mod window_background;
 mod window_visibility;
@@ -56,6 +57,7 @@ pub fn run() {
             apps::commands::list_apps,
             apps::commands::preview_app_removal,
             apps::commands::remove_apps,
+            services::commands::list_services,
         ])
         .run(tauri::generate_context!())
         .expect("Pırıl başlatılamadı");
