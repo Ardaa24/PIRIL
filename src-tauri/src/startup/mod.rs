@@ -10,3 +10,14 @@ mod service;
 
 pub use location::StartupLocation;
 pub use model::StartupChangeRecord;
+pub use service::{read_approval, restore_approval};
+
+/// Kayıt dosyasındaki onaltılık metni baytlara çevirir (Geri Al için).
+pub fn approval_bytes(hex: &str) -> Option<Vec<u8>> {
+    approval::from_hex(hex)
+}
+
+/// Baytları kayıt dosyasındaki onaltılık biçime çevirir.
+pub fn approval_hex(bytes: &[u8]) -> String {
+    approval::to_hex(bytes)
+}

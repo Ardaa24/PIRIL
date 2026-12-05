@@ -49,13 +49,19 @@ pub struct StartupChangeRecord {
     pub value_name: String,
     /// Değişiklikten önceki değer; hiç yoksa `null`.
     pub before_hex: Option<String>,
-    pub after_hex: String,
+    /// Değişiklikten sonraki değer; `null` ise değer silinmiştir (Geri Al bunu yapabilir).
+    pub after_hex: Option<String>,
 }
 
 impl StartupChangeRecord {
-    /// Değişiklikten sonra öğe açık mı? Değer okunamıyorsa Windows gibi "açık" sayılır.
+    /// Değişiklikten sonra öğe açık mı? Değer yoksa ya da okunamıyorsa Windows gibi "açık" sayılır.
     pub fn enabled_after(&self) -> bool {
-        approval::is_enabled(approval::from_hex(&self.after_hex).as_deref())
+        approval::is_enabled(
+            self.after_hex
+                .as_deref()
+                .and_then(approval::from_hex)
+                .as_deref(),
+        )
     }
 
     /// Kullanıcıya gösterilecek ad: Başlangıç klasöründeki dosyalarda uzantı atılır

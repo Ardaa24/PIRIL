@@ -24,6 +24,11 @@ pub fn is_enabled(value: Option<&[u8]>) -> bool {
     }
 }
 
+/// Windows'un yazdığı biçimde mi: 12 bayt ve bilinen bir bayrak.
+pub fn is_valid(bytes: &[u8]) -> bool {
+    bytes.len() == VALUE_LEN && matches!(bytes[0], 0x02 | 0x03 | 0x06 | 0x07)
+}
+
 pub fn encode(enabled: bool, now: SystemTime) -> [u8; VALUE_LEN] {
     let mut value = [0u8; VALUE_LEN];
     if enabled {
@@ -107,5 +112,13 @@ mod tests {
         assert_eq!(from_hex(&to_hex(&bytes)).unwrap(), bytes);
         assert_eq!(from_hex("").unwrap(), Vec::<u8>::new());
         assert!(from_hex("03 ZZ").is_none());
+    }
+
+    #[test]
+    fn validity_requires_length_and_known_flag() {
+        assert!(is_valid(&encode(true, SystemTime::now())));
+        assert!(is_valid(&encode(false, SystemTime::now())));
+        assert!(!is_valid(&[0x02, 0, 0]));
+        assert!(!is_valid(&[0x09; 12]));
     }
 }
