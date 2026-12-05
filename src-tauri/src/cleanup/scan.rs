@@ -127,10 +127,8 @@ mod tests {
 
     impl Sandbox {
         fn new(name: &str) -> Self {
-            let root = std::env::temp_dir().join(format!(
-                "piril-test-{}-{name}",
-                std::process::id()
-            ));
+            let root =
+                std::env::temp_dir().join(format!("piril-test-{}-{name}", std::process::id()));
             let _ = fs::remove_dir_all(&root);
             fs::create_dir_all(root.join(r"a\b")).unwrap();
             fs::write(root.join("top.tmp"), b"12345").unwrap();
@@ -207,7 +205,10 @@ mod tests {
             .unwrap()
             .status;
         assert!(status.success(), "junction oluşturulamadı");
-        assert!(link.join("top.tmp").exists(), "junction dışarıyı göstermeli");
+        assert!(
+            link.join("top.tmp").exists(),
+            "junction dışarıyı göstermeli"
+        );
 
         let two_days_later = SystemTime::now() + 2 * DAY;
         let (files, _, _) = collect(sandbox.path(), AgeRule::at(two_days_later, DAY));
