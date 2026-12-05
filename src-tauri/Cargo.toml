@@ -29,17 +29,20 @@ webview2-com = "0.39"
 # webview2-com ile aynı sürüm: zaten derleniyor, ek derleme maliyeti yok.
 # Sadece gereken parçalar açılır: Win32_* geri yükleme noktası ve pencere işleri için,
 # ApplicationModel / Management_Deployment / Foundation* hazır uygulamaları (Appx)
-# okumak ve kaldırmak için.
+# okumak ve kaldırmak için, Win32_System_Services servislerin başlangıç türü için,
+# Win32_Storage_FileSystem servis dosyasının yayıncısını (sürüm bilgisi) okumak için.
 windows = { version = "0.62", features = [
     "ApplicationModel",
     "Foundation",
     "Foundation_Collections",
     "Management_Deployment",
     "Win32_Security",
+    "Win32_Storage_FileSystem",
     "Win32_System_Com",
     "Win32_System_Ole",
     "Win32_System_Registry",
     "Win32_System_Restore",
+    "Win32_System_Services",
     "Win32_System_Threading",
     "Win32_System_Variant",
     "Win32_System_Wmi",
