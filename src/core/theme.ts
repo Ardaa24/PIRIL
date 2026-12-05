@@ -3,6 +3,7 @@ import { readonly, ref } from "vue";
 /** Kullanıcının tema tercihi. "system", Windows temasını izler. */
 export type ThemePreference = "system" | "light" | "dark";
 
+// public/theme-boot.js aynı anahtarı ilk kareden önce okur; değiştirirsen orayı da güncelle.
 const STORAGE_KEY = "piril.theme";
 const PREFERENCES: readonly ThemePreference[] = ["system", "light", "dark"];
 
