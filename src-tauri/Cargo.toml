@@ -16,12 +16,18 @@ crate-type = ["rlib"]
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
+# Pırıl yalnızca Windows için derlenir (bkz. src/lib.rs); bu yüzden Windows'a özel
+# kütüphaneler de normal bağımlılıktır.
 [dependencies]
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sysinfo = { version = "0.40.5", default-features = false, features = ["system", "disk"] }
 thiserror = "2.0.21"
+# Tauri'nin kullandığı WebView2 sürümüyle aynı olmalı.
+webview2-com = "0.39"
+windows-registry = "0.101.0"
+windows-result = "0.101.0"
 
 # Boyut ve hız için sürüm (release) profili. opt-level "s" ile 3 arasındaki seçimi
 # Adım 10'da ölçerek yapacağız; şimdilik hız öncelikli 3.
@@ -31,6 +37,3 @@ lto = true
 opt-level = 3
 panic = "abort"
 strip = true
-
-[target."cfg(windows)".dependencies]
-webview2-com = "0.39"

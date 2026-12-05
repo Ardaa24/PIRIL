@@ -10,15 +10,29 @@ pub enum AppError {
     #[error("Sistem bilgisi okunamadı: {0}")]
     SystemInfo(#[from] sysinfo::Error),
 
+    #[error("Kayıt defteri işlemi başarısız: {0}")]
+    Registry(#[from] windows_result::Error),
+
+    #[error("Dosya işlemi başarısız: {0}")]
+    Io(#[from] std::io::Error),
+
+    #[error("Değişiklik kaydı yazılamadı: {0}")]
+    Journal(#[from] serde_json::Error),
+
+    #[error("Öğe bulunamadı; liste güncel olmayabilir.")]
+    NotFound,
+
+    #[error("Bu öğe korunuyor ya da değiştirmek için yönetici izni gerekiyor.")]
+    Locked,
+
     #[error("Arka plan görevi tamamlanamadı")]
     BackgroundTask,
 
-    #[error("İzleme servisine erişilemedi")]
+    #[error("Uygulama durumuna erişilemedi")]
     StateUnavailable,
 }
 
-/// Tauri, komutların hata değerini JSON'a çevirir. Arayüze sadece mesajı gönderiyoruz;
-/// iç ayrıntılar (dosya yolları vb.) dışarı sızmaz.
+/// Tauri, komutların hata değerini JSON'a çevirir. Arayüze sadece mesajı gönderiyoruz.
 impl Serialize for AppError {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.serialize_str(&self.to_string())
@@ -26,3 +40,15 @@ impl Serialize for AppError {
 }
 
 pub type AppResult<T> = Result<T, AppError>;
+
+/// Bloklayan bir işi (disk, kayıt defteri, sistem sorgusu) ayrı bir thread'de çalıştırır.
+/// Böylece Tauri'nin komut thread'i ve arayüz donmaz. Tüm komutlar bunu kullanır.
+pub async fn run_blocking<T, F>(task: F) -> AppResult<T>
+where
+    T: Send + 'static,
+    F: FnOnce() -> AppResult<T> + Send + 'static,
+{
+    tauri::async_runtime::spawn_blocking(task)
+        .await
+        .map_err(|_| AppError::BackgroundTask)?
+}

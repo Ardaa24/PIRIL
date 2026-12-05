@@ -1,6 +1,11 @@
 /// Uygulamanın kendi komutları burada listelenir. Tauri her biri için bir izin üretir
 /// (örn. `allow-system-snapshot`); izin capabilities içinde verilmedikçe arayüz komutu çağıramaz.
-const APP_COMMANDS: &[&str] = &["system_snapshot"];
+const APP_COMMANDS: &[&str] = &[
+    "system_snapshot",
+    "list_startup_items",
+    "preview_startup_change",
+    "apply_startup_change",
+];
 
 fn main() {
     let attributes = tauri_build::Attributes::new()

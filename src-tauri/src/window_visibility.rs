@@ -7,7 +7,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use tauri::{Runtime, Window, WindowEvent};
+use tauri::{Manager, Runtime, Window, WindowEvent};
 
 /// Son bildirilen görünürlük. Pencere boyutlandırılırken çok sayıda `Resized` olayı gelir;
 /// durum değişmediyse WebView2'ye tekrar tekrar aynı şeyi söylemeyiz.
@@ -22,10 +22,7 @@ pub fn handle_window_event<R: Runtime>(window: &Window<R>, event: &WindowEvent) 
     }
 }
 
-#[cfg(windows)]
 fn set_webview_visible<R: Runtime>(window: &Window<R>, visible: bool) {
-    use tauri::Manager;
-
     let Some(webview) = window.app_handle().get_webview_window(window.label()) else {
         return;
     };
@@ -38,6 +35,3 @@ fn set_webview_visible<R: Runtime>(window: &Window<R>, visible: bool) {
         }
     });
 }
-
-#[cfg(not(windows))]
-fn set_webview_visible<R: Runtime>(_window: &Window<R>, _visible: bool) {}

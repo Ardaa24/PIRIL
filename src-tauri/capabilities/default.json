@@ -4,6 +4,9 @@
   "description": "Ana pencere için izinler. En dar haliyle başlar; her yeni izin gerekçesiyle eklenir.",
   "windows": ["main"],
   "permissions": [
-    "allow-system-snapshot"
+    "allow-system-snapshot",
+    "allow-list-startup-items",
+    "allow-preview-startup-change",
+    "allow-apply-startup-change"
   ]
 }
