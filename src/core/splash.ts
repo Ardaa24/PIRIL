@@ -13,7 +13,7 @@ let hideRequested = false;
 /**
  * Splash içindeki tüm CSS animasyonları bitince çözülen bir Promise.
  * Süreler index.html'deki CSS'ten okunur; burada sabit bir bekleme süresi yoktur.
- * Hareket azaltma açıksa animasyon yoktur ve Promise hemen çözülür.
+ * Hareket azaltma açıksa yalnızca kısa bir opaklık geçişi vardır, bekleme de o kadardır.
  */
 function animationsFinished(splash: HTMLElement): Promise<void> {
   const running = splash

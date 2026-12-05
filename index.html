@@ -5,95 +5,136 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Pırıl</title>
     <!--
+      Kayıtlı tema tercihini (açık/koyu) ilk kareden önce uygular; splash da ona uyar.
+      CSP satır içi betiğe izin vermediği için ayrı bir dosya, bilerek senkron.
+    -->
+    <script src="/theme-boot.js"></script>
+    <!--
       Splash stili bilerek burada, satır içi: uygulamanın JS/CSS paketi yüklenmeden
-      ilk karede görünmesi gerekiyor. Yazı tipine bağlı değil, sadece şekillerden oluşuyor.
-      Uygulama hazır olunca ve açılış animasyonu bitince src/core/splash.ts onu kaldırır.
-      Hareket azaltma açıksa animasyon yoktur, splash beklemeden kalkar.
+      ilk karede görünmesi gerekiyor. tokens.css henüz yüklenmediği için renkler
+      oradaki değerlerin kopyasıdır. Onest, fonts.css ile aynı yerel dosyadan gelir
+      (tek indirme). Uygulama hazır olunca ve açılış animasyonu bitince
+      src/core/splash.ts onu kaldırır.
     -->
     <style>
-      .splash {
+      :root {
         color-scheme: light dark;
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      @font-face {
+        font-family: "Onest";
+        font-style: normal;
+        font-display: swap;
+        font-weight: 100 900;
+        src: url("@fontsource-variable/onest/files/onest-latin-wght-normal.woff2") format("woff2");
+        unicode-range: U+0000-00FF, U+0131, U+2000-206F;
+      }
+      .splash {
         position: fixed;
         inset: 0;
         z-index: 1000;
         display: grid;
         place-items: center;
         background: light-dark(#f7f8f8, #141618);
+        color: light-dark(#191c1f, #eceef0);
+        font-family: "Onest", system-ui, "Segoe UI", sans-serif;
         transition: opacity 180ms ease-out;
       }
       .splash--done {
         opacity: 0;
         pointer-events: none;
       }
-      .splash__stage {
-        position: relative;
-        width: 96px;
-        height: 96px;
+      .splash__lockup {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        /* Optik denge: alt satır yüzünden grup biraz aşağıda dursun diye yukarı alınır. */
+        margin-top: -24px;
       }
-      .splash__stage > span {
-        position: absolute;
-        left: 50%;
-        top: 50%;
+      .splash__wordmark {
+        margin: 0;
+        font-size: 56px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.03em;
       }
-      /* Leke: silgi geçtikçe soldan sağa temizlenir. */
-      .splash__smudge {
-        width: 64px;
-        height: 56px;
-        margin: -28px 0 0 -32px;
-        border-radius: 46% 54% 58% 42% / 52% 44% 56% 48%;
-        background: light-dark(#dfe3e6, #2a2f34);
-        animation: splash-clean 520ms cubic-bezier(0.65, 0, 0.35, 1) 80ms forwards;
+      .splash__wordmark > span {
+        display: inline-block;
       }
-      /* Silgi: lekenin üzerinden geçen vurgu çizgisi. */
-      .splash__wiper {
-        width: 4px;
-        height: 80px;
-        margin: -40px 0 0 -2px;
-        border-radius: 2px;
-        background: light-dark(#f2502e, #ff6a4a);
-        transform: translateX(-32px);
-        animation: splash-wipe 520ms cubic-bezier(0.65, 0, 0.35, 1) 80ms forwards;
-      }
-      /* Geride kalan: markanın noktası. */
       .splash__dot {
-        width: 14px;
-        height: 14px;
-        margin: -7px 0 0 -7px;
-        border-radius: 50%;
-        background: light-dark(#f2502e, #ff6a4a);
+        color: light-dark(#f2502e, #ff6a4a);
+      }
+      .splash__tagline {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 400;
+        color: light-dark(#5c636a, #a2a9b0);
+      }
+
+      /* Normal hareket: harfler sırayla yükselir, nokta en son oturur. Toplam ~0,75 sn. */
+      .splash__letter {
+        opacity: 0;
+        transform: translateY(8px);
+        animation: splash-rise 320ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+      }
+      .splash__letter:nth-child(2) {
+        animation-delay: 40ms;
+      }
+      .splash__letter:nth-child(3) {
+        animation-delay: 80ms;
+      }
+      .splash__letter:nth-child(4) {
+        animation-delay: 120ms;
+      }
+      .splash__letter:nth-child(5) {
+        animation-delay: 160ms;
+      }
+      .splash__dot {
         transform: scale(0);
-        animation: splash-dot 260ms cubic-bezier(0.34, 1.56, 0.64, 1) 560ms forwards;
+        animation: splash-pop 240ms cubic-bezier(0.34, 1.56, 0.64, 1) 420ms forwards;
       }
-      @keyframes splash-clean {
-        from {
-          clip-path: inset(0 0 0 0);
-        }
+      .splash__tagline {
+        opacity: 0;
+        animation: splash-fade 280ms ease-out 460ms forwards;
+      }
+      @keyframes splash-rise {
         to {
-          clip-path: inset(0 0 0 100%);
+          opacity: 1;
+          transform: none;
         }
       }
-      @keyframes splash-wipe {
-        85% {
+      @keyframes splash-pop {
+        to {
+          transform: scale(1);
+        }
+      }
+      @keyframes splash-fade {
+        to {
           opacity: 1;
         }
-        to {
-          transform: translateX(32px);
-          opacity: 0;
-        }
       }
-      @keyframes splash-dot {
-        to {
-          transform: scale(1);
-        }
-      }
+
+      /*
+       * Hareket azaltma (Windows'ta "Animasyon efektleri" kapalı): kompozisyonun tamamı
+       * hareketsiz durur, yalnızca kısa bir opaklık geçişiyle belirir.
+       */
       @media (prefers-reduced-motion: reduce) {
-        .splash__smudge,
-        .splash__wiper {
-          display: none;
-        }
-        .splash__dot {
+        .splash__letter,
+        .splash__dot,
+        .splash__tagline {
           animation: none;
-          transform: scale(1);
+          opacity: 1;
+          transform: none;
+        }
+        .splash__lockup {
+          opacity: 0;
+          animation: splash-fade 200ms ease-out forwards;
         }
       }
     </style>
@@ -101,10 +142,13 @@
 
   <body>
     <div id="splash" class="splash" aria-hidden="true">
-      <div class="splash__stage">
-        <span class="splash__smudge"></span>
-        <span class="splash__wiper"></span>
-        <span class="splash__dot"></span>
+      <div class="splash__lockup">
+        <p class="splash__wordmark">
+          <span class="splash__letter">p</span><span class="splash__letter">ı</span
+          ><span class="splash__letter">r</span><span class="splash__letter">ı</span
+          ><span class="splash__letter">l</span><span class="splash__dot">.</span>
+        </p>
+        <p class="splash__tagline">Windows'u pırıl pırıl tut</p>
       </div>
     </div>
     <div id="app"></div>
