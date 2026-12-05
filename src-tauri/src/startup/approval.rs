@@ -50,6 +50,13 @@ pub fn to_hex(bytes: &[u8]) -> String {
         .join(" ")
 }
 
+/// `to_hex` çıktısını baytlara geri çevirir. Biçim bozuksa `None`.
+pub fn from_hex(text: &str) -> Option<Vec<u8>> {
+    text.split_whitespace()
+        .map(|pair| u8::from_str_radix(pair, 16).ok())
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -92,5 +99,13 @@ mod tests {
     #[test]
     fn hex_is_upper_case_and_spaced() {
         assert_eq!(to_hex(&[0x03, 0x0a, 0xff]), "03 0A FF");
+    }
+
+    #[test]
+    fn hex_round_trips_and_rejects_garbage() {
+        let bytes = encode(false, SystemTime::now());
+        assert_eq!(from_hex(&to_hex(&bytes)).unwrap(), bytes);
+        assert_eq!(from_hex("").unwrap(), Vec::<u8>::new());
+        assert!(from_hex("03 ZZ").is_none());
     }
 }

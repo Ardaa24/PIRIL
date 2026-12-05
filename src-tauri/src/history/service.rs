@@ -1,0 +1,112 @@
+use super::model::{HistoryEntry, HistoryEvent};
+use crate::error::AppResult;
+use crate::journal::{ChangeJournal, JournalChange, StoredEntry};
+
+/// Tüm kayıtları en yenisi üstte olacak şekilde, geri alma bağlantılarıyla döndürür.
+pub fn list(journal: &ChangeJournal) -> AppResult<Vec<HistoryEntry>> {
+    Ok(build(journal.read_all()?))
+}
+
+fn build(stored: Vec<StoredEntry>) -> Vec<HistoryEntry> {
+    let mut entries: Vec<HistoryEntry> = stored.into_iter().map(to_history).collect();
+
+    let links: Vec<(usize, usize)> = entries
+        .iter()
+        .filter_map(|entry| entry.undo_of.map(|undone| (undone, entry.id)))
+        .collect();
+    for (undone, by) in links {
+        if let Some(target) = entries.iter_mut().find(|entry| entry.id == undone) {
+            target.undone_by = Some(by);
+        }
+    }
+
+    entries.reverse();
+    entries
+}
+
+fn to_history(stored: StoredEntry) -> HistoryEntry {
+    let Some(entry) = stored.entry else {
+        return HistoryEntry {
+            id: stored.id,
+            timestamp_ms: None,
+            event: HistoryEvent::Unreadable,
+            undo_of: None,
+            undone_by: None,
+        };
+    };
+
+    HistoryEntry {
+        id: stored.id,
+        timestamp_ms: Some(entry.timestamp_ms),
+        event: to_event(&entry.change),
+        undo_of: entry.undo_of,
+        undone_by: None,
+    }
+}
+
+fn to_event(change: &JournalChange) -> HistoryEvent {
+    match change {
+        JournalChange::StartupSetEnabled(record) => HistoryEvent::StartupToggled {
+            name: record.display_name(),
+            location: record.location,
+            enabled: record.enabled_after(),
+        },
+        JournalChange::CleanupStarted(record) => HistoryEvent::CleanupStarted {
+            targets: record.targets.clone(),
+        },
+        JournalChange::CleanupFinished(record) => HistoryEvent::CleanupFinished {
+            target: record.target,
+            deleted_files: record.outcome.deleted_files,
+            freed_bytes: record.outcome.freed_bytes,
+            skipped_files: record.outcome.skipped_files,
+        },
+        JournalChange::Unknown => HistoryEvent::Unknown,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::build;
+    use crate::history::model::HistoryEvent;
+    use crate::journal::{JournalChange, JournalEntry, StoredEntry};
+    use crate::startup::{StartupChangeRecord, StartupLocation};
+
+    fn toggle(id: usize, after_hex: &str, undo_of: Option<usize>) -> StoredEntry {
+        StoredEntry {
+            id,
+            entry: Some(JournalEntry {
+                timestamp_ms: id as u64,
+                change: JournalChange::StartupSetEnabled(StartupChangeRecord {
+                    location: StartupLocation::UserFolder,
+                    registry_path: String::new(),
+                    value_name: "Uygulama.lnk".into(),
+                    before_hex: None,
+                    after_hex: after_hex.into(),
+                }),
+                undo_of,
+            }),
+        }
+    }
+
+    #[test]
+    fn newest_first_with_undo_links_and_readable_events() {
+        let entries = build(vec![
+            toggle(0, "03 00 00 00", None),
+            StoredEntry { id: 1, entry: None },
+            toggle(2, "02 00 00 00", Some(0)),
+        ]);
+
+        let ids: Vec<usize> = entries.iter().map(|entry| entry.id).collect();
+        assert_eq!(ids, [2, 1, 0]);
+        assert_eq!(entries[2].undone_by, Some(2));
+        assert_eq!(entries[1].event, HistoryEvent::Unreadable);
+        assert_eq!(
+            entries[2].event,
+            HistoryEvent::StartupToggled {
+                name: "Uygulama".into(),
+                location: StartupLocation::UserFolder,
+                enabled: false,
+            }
+        );
+    }
+}

@@ -8,4 +8,5 @@ mod model;
 mod protection;
 mod service;
 
+pub use location::StartupLocation;
 pub use model::StartupChangeRecord;

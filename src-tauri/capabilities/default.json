@@ -9,6 +9,7 @@
     "allow-preview-startup-change",
     "allow-apply-startup-change",
     "allow-scan-cleanup",
-    "allow-run-cleanup"
+    "allow-run-cleanup",
+    "allow-list-changes"
   ]
 }

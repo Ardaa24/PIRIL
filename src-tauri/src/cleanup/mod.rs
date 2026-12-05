@@ -6,5 +6,7 @@ mod scan;
 mod service;
 mod target;
 
-pub use model::{CleanupFinishedRecord, CleanupOutcome, CleanupStartedRecord};
+#[cfg(test)]
+pub use model::CleanupOutcome;
+pub use model::{CleanupFinishedRecord, CleanupStartedRecord};
 pub use target::CleanupTarget;

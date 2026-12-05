@@ -1,6 +1,9 @@
 use serde::{Deserialize, Serialize};
 
-use super::location::StartupLocation;
+use std::path::Path;
+
+use super::approval;
+use super::location::{Source, StartupLocation};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -47,4 +50,23 @@ pub struct StartupChangeRecord {
     /// Değişiklikten önceki değer; hiç yoksa `null`.
     pub before_hex: Option<String>,
     pub after_hex: String,
+}
+
+impl StartupChangeRecord {
+    /// Değişiklikten sonra öğe açık mı? Değer okunamıyorsa Windows gibi "açık" sayılır.
+    pub fn enabled_after(&self) -> bool {
+        approval::is_enabled(approval::from_hex(&self.after_hex).as_deref())
+    }
+
+    /// Kullanıcıya gösterilecek ad: Başlangıç klasöründeki dosyalarda uzantı atılır
+    /// (listedeki adla aynı olsun diye).
+    pub fn display_name(&self) -> String {
+        match self.location.source() {
+            Source::Folder { .. } => Path::new(&self.value_name).file_stem().map_or_else(
+                || self.value_name.clone(),
+                |stem| stem.to_string_lossy().into_owned(),
+            ),
+            Source::Registry(_) => self.value_name.clone(),
+        }
+    }
 }

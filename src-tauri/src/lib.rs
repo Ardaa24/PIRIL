@@ -4,6 +4,7 @@ compile_error!("Pırıl yalnızca Windows için derlenir.");
 
 mod cleanup;
 mod error;
+mod history;
 mod journal;
 mod monitor;
 mod startup;
@@ -38,6 +39,7 @@ pub fn run() {
             startup::commands::apply_startup_change,
             cleanup::commands::scan_cleanup,
             cleanup::commands::run_cleanup,
+            history::commands::list_changes,
         ])
         .run(tauri::generate_context!())
         .expect("Pırıl başlatılamadı");
