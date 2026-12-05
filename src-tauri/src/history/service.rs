@@ -82,6 +82,25 @@ fn to_event(change: &JournalChange) -> HistoryEvent {
 }
 
 #[cfg(test)]
+mod machine_tests {
+    /// Bu makinedeki gerçek değişiklik kaydını SADECE OKUR.
+    /// Elle çalıştırılır: `cargo test reads_this_machines_journal -- --ignored --nocapture`
+    #[test]
+    #[ignore = "gerçek kayıt dosyasını okur"]
+    fn reads_this_machines_journal() {
+        let path = std::path::PathBuf::from(std::env::var_os("APPDATA").unwrap())
+            .join(r"com.piril.app\changes.jsonl");
+        let journal = crate::journal::ChangeJournal::new(path);
+        for entry in super::list(&journal).unwrap() {
+            println!(
+                "#{:<3} geri_alinabilir={:<5} geri_alan={:?} {:?}",
+                entry.id, entry.undoable, entry.undone_by, entry.event
+            );
+        }
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::build;
     use crate::history::model::HistoryEvent;
