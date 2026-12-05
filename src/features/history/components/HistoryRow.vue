@@ -8,6 +8,10 @@ const props = defineProps<{ entry: HistoryEntry }>();
 
 const text = computed(() => describeEntry(props.entry));
 const permanent = computed(() => props.entry.kind === "cleanupFinished");
+/** Gerçekleşmemiş işlemler: geri alınacak bir şey yok. */
+const failed = computed(
+  () => props.entry.kind === "appRemovalFailed" || props.entry.kind === "appRestoreFailed",
+);
 const undone = computed(() => props.entry.undoneBy !== null);
 </script>
 
@@ -24,6 +28,7 @@ const undone = computed(() => props.entry.undoneBy !== null);
       </time>
       <span v-if="undone" class="chip">Geri alındı</span>
       <span v-else-if="permanent" class="chip chip--quiet">Geri alınamaz</span>
+      <span v-else-if="failed" class="chip chip--quiet">Değişiklik olmadı</span>
       <slot name="action" />
     </div>
   </li>
@@ -61,6 +66,16 @@ const undone = computed(() => props.entry.undoneBy !== null);
 
 .row__marker--restorePointCreated {
   background: var(--color-text);
+}
+
+.row__marker--appRemoved,
+.row__marker--appRestored {
+  background: var(--color-accent);
+}
+
+.row__marker--appRemovalFailed,
+.row__marker--appRestoreFailed {
+  background: var(--color-danger);
 }
 
 .row__main {
