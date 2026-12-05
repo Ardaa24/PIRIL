@@ -16,6 +16,19 @@ export interface CleanupOutcome {
   skippedFiles: number;
 }
 
+/** Tarama ekranında bir hedefin durumu. */
+export interface ScanStep {
+  target: CleanupTarget;
+  status: "pending" | "active" | "done";
+  category: CleanupCategory | null;
+}
+
+/** Kategori özetinin tek yorumlandığı yer: liste satırı ve tarama adımı aynı dili konuşur. */
+export function categoryState(category: CleanupCategory): "locked" | "clean" | "found" {
+  if (category.requiresAdmin) return "locked";
+  return category.fileCount === 0 ? "clean" : "found";
+}
+
 interface TargetText {
   label: string;
   description: string;
@@ -39,3 +52,6 @@ export const TARGET_TEXT: Record<CleanupTarget, TargetText> = {
     description: "Çöken uygulamaların bellek dökümleri. Çoğu zaman sadece geliştiricilerin işine yarar.",
   },
 };
+
+/** Tarama ve listeleme sırası. */
+export const CLEANUP_TARGETS = Object.keys(TARGET_TEXT) as CleanupTarget[];

@@ -1,7 +1,25 @@
 import { computed, onMounted, ref, shallowRef } from "vue";
 import { toErrorMessage } from "../../core/errors";
 import { runCleanup, scanCleanup } from "./api";
-import type { CleanupCategory, CleanupOutcome, CleanupTarget } from "./types";
+import {
+  CLEANUP_TARGETS,
+  categoryState,
+  type CleanupCategory,
+  type CleanupOutcome,
+  type CleanupTarget,
+  type ScanStep,
+} from "./types";
+
+/**
+ * Kullanıcının taramayı "görmesi" için her adım en az bu kadar ekranda kalır.
+ * 4 hedef x 1250 ms: inceleme ekranı en az 5 saniye sürer. Sonuçlar gerçektir;
+ * sadece gösterimleri bekletilir.
+ */
+const STEP_MIN_MS = 1250;
+/** Son adımın onay işareti çizildikten sonra listeye geçmeden önceki kısa nefes. */
+const FINISH_PAUSE_MS = 450;
+
+const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
 /**
  * Temizlik ekranının durumu ve güvenli akışı:
@@ -12,6 +30,9 @@ import type { CleanupCategory, CleanupOutcome, CleanupTarget } from "./types";
 export function useCleanup() {
   const categories = shallowRef<CleanupCategory[]>([]);
   const scanning = ref(true);
+  /** Tam ekran inceleme sahnesi gösteriliyor mu (temizlik sonrası hızlı taramada gösterilmez). */
+  const inspecting = ref(true);
+  const steps = shallowRef<ScanStep[]>([]);
   const error = ref<string | null>(null);
 
   const selected = ref<CleanupTarget[]>([]);
@@ -30,13 +51,39 @@ export function useCleanup() {
   );
 
   function isCleanable(category: CleanupCategory): boolean {
-    return !category.requiresAdmin && category.fileCount > 0;
+    return categoryState(category) === "found";
   }
 
-  async function scan(): Promise<void> {
+  function setStep(index: number, change: Partial<ScanStep>): void {
+    steps.value = steps.value.map((step, i) => (i === index ? { ...step, ...change } : step));
+  }
+
+  /**
+   * Tüm hedefler arka planda aynı anda taranır; sonuçlar ekranda sırayla açılır.
+   * `paced` ise her adım en az STEP_MIN_MS görünür (temizlik sonrası hızlı tarama için false).
+   */
+  async function collect(paced: boolean): Promise<CleanupCategory[]> {
+    steps.value = CLEANUP_TARGETS.map((target) => ({ target, status: "pending", category: null }));
+    const pending = CLEANUP_TARGETS.map((target) => scanCleanup(target));
+    // Sırası gelmeden hata veren tarama "yakalanmamış hata" uyarısı üretmesin.
+    pending.forEach((promise) => promise.catch(() => undefined));
+
+    const results: CleanupCategory[] = [];
+    for (const [index, promise] of pending.entries()) {
+      setStep(index, { status: "active" });
+      const [category] = await Promise.all([promise, paced ? wait(STEP_MIN_MS) : undefined]);
+      setStep(index, { status: "done", category });
+      results.push(category);
+    }
+    if (paced) await wait(FINISH_PAUSE_MS);
+    return results;
+  }
+
+  async function scan(paced = true): Promise<void> {
     scanning.value = true;
+    inspecting.value = paced;
     try {
-      categories.value = await scanCleanup();
+      categories.value = await collect(paced);
       // Varsayılan seçim: içinde silinecek bir şey olan, kilitli olmayan her kategori.
       selected.value = categories.value.filter(isCleanable).map((category) => category.target);
       error.value = null;
@@ -44,6 +91,7 @@ export function useCleanup() {
       error.value = toErrorMessage(cause, "Geçici dosyalar taranamadı.");
     } finally {
       scanning.value = false;
+      inspecting.value = false;
     }
   }
 
@@ -68,18 +116,20 @@ export function useCleanup() {
       cleaning.value = false;
       confirming.value = false;
     }
-    await scan();
+    await scan(false);
   }
 
   function cancelClean(): void {
     confirming.value = false;
   }
 
-  onMounted(scan);
+  onMounted(() => scan());
 
   return {
     categories,
     scanning,
+    inspecting,
+    steps,
     error,
     selected,
     selectedCategories,

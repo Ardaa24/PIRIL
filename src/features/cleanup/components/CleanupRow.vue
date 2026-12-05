@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { formatBytes, formatCount } from "../../../core/format";
-import { TARGET_TEXT, type CleanupCategory } from "../types";
+import { TARGET_TEXT, categoryState, type CleanupCategory } from "../types";
 
 const props = defineProps<{
   category: CleanupCategory;
@@ -12,6 +12,7 @@ const props = defineProps<{
 defineEmits<{ toggle: [] }>();
 
 const text = computed(() => TARGET_TEXT[props.category.target]);
+const state = computed(() => categoryState(props.category));
 </script>
 
 <template>
@@ -30,8 +31,8 @@ const text = computed(() => TARGET_TEXT[props.category.target]);
         <span class="row__path" :title="category.path">{{ category.path }}</span>
       </span>
       <span class="row__size num">
-        <template v-if="category.requiresAdmin">Kilitli</template>
-        <template v-else-if="category.fileCount === 0">Temiz</template>
+        <template v-if="state === 'locked'">Kilitli</template>
+        <template v-else-if="state === 'clean'">Temiz</template>
         <template v-else>
           <strong>{{ formatBytes(category.totalBytes) }}</strong>
           <span class="row__count">{{ formatCount(category.fileCount) }} dosya</span>
