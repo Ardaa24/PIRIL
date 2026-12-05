@@ -14,3 +14,11 @@ export function previewUndo(entryId: number): Promise<UndoPlan> {
 export function applyUndo(entryId: number): Promise<void> {
   return invoke<void>("apply_undo", { entryId });
 }
+
+/**
+ * Kaldırılan bir uygulamanın Microsoft Store sayfasını açar. Pırıl internete çıkmaz;
+ * Windows bağlantıyı Store uygulamasına verir. Sayfa, kayıt kimliğinden Rust tarafında bulunur.
+ */
+export function openStorePage(entryId: number): Promise<void> {
+  return invoke<void>("open_store_page", { entryId });
+}
