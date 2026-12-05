@@ -59,7 +59,11 @@ const {
         <p class="summary__label">Seçilenler</p>
         <p class="summary__value num">{{ scanning ? "Taranıyor…" : formatBytes(selectedBytes) }}</p>
         <p class="summary__detail num">
-          {{ scanning ? "Hiçbir şey silinmez, sadece sayılır." : `${formatCount(selectedFiles)} dosya` }}
+          {{
+            scanning
+              ? "Hiçbir şey silinmez, sadece sayılır. Dolu klasörlerde birkaç saniye sürebilir."
+              : `${formatCount(selectedFiles)} dosya`
+          }}
         </p>
       </div>
       <BaseButton
