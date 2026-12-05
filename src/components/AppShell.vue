@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import ThemeSwitch from "./ThemeSwitch.vue";
+import type { Section } from "../app/sections";
 
-/** Kenar çubuğundaki bölümler. Henüz yapılmamış olanlar pasif gösterilir. */
-const NAV_ITEMS = [
-  { id: "overview", label: "Genel bakış", ready: true },
-  { id: "startup", label: "Başlangıç", ready: false },
-  { id: "cleanup", label: "Temizlik", ready: false },
-  { id: "apps", label: "Uygulamalar", ready: false },
-  { id: "services", label: "Servisler", ready: false },
-] as const;
+defineProps<{
+  sections: readonly Section[];
+}>();
+
+/** Etkin bölümün kimliği (v-model). */
+const activeId = defineModel<string>({ required: true });
 </script>
 
 <template>
@@ -18,14 +17,15 @@ const NAV_ITEMS = [
 
       <nav class="nav" aria-label="Bölümler">
         <button
-          v-for="item in NAV_ITEMS"
-          :key="item.id"
+          v-for="section in sections"
+          :key="section.id"
           type="button"
           class="nav__item"
-          :aria-current="item.id === 'overview' ? 'page' : undefined"
-          :disabled="!item.ready"
+          :aria-current="section.id === activeId ? 'page' : undefined"
+          :disabled="!section.view"
+          @click="activeId = section.id"
         >
-          {{ item.label }}
+          {{ section.label }}
         </button>
       </nav>
 

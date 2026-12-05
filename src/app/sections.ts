@@ -1,0 +1,26 @@
+import { defineAsyncComponent, type Component } from "vue";
+
+/**
+ * Kenar çubuğundaki bölümlerin tek kaynağı. Her ekran `import()` ile ayrı bir parça
+ * (chunk) olarak derlenir ve sadece ilk açıldığında yüklenir (lazy-load).
+ * `view` olmayan bölümler henüz yapılmamıştır ve pasif gösterilir.
+ */
+export interface Section {
+  id: string;
+  label: string;
+  view?: Component;
+}
+
+export const SECTIONS: readonly Section[] = [
+  {
+    id: "overview",
+    label: "Genel bakış",
+    view: defineAsyncComponent(() => import("../features/monitor/OverviewView.vue")),
+  },
+  { id: "startup", label: "Başlangıç" },
+  { id: "cleanup", label: "Temizlik" },
+  { id: "apps", label: "Uygulamalar" },
+  { id: "services", label: "Servisler" },
+];
+
+export const DEFAULT_SECTION_ID = "overview";
