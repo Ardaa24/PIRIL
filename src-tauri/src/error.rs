@@ -39,6 +39,12 @@ pub enum AppError {
     )]
     UndoConflict,
 
+    #[error("Windows işlemi başarısız: {0}")]
+    System(String),
+
+    #[error("Yönetici olarak çalışan işlem zamanında bitmedi.")]
+    ElevatedTimeout,
+
     #[error("Arka plan görevi tamamlanamadı")]
     BackgroundTask,
 

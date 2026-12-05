@@ -2282,6 +2282,7 @@ dependencies = [
  "tauri-build",
  "thiserror 2.0.21",
  "webview2-com",
+ "windows",
  "windows-registry",
  "windows-result 0.101.0",
 ]
