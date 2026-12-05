@@ -7,6 +7,7 @@ mod error;
 mod history;
 mod journal;
 mod monitor;
+mod restore_point;
 mod startup;
 mod window_background;
 mod window_visibility;
@@ -16,6 +17,13 @@ use std::sync::Arc;
 use tauri::Manager;
 
 use journal::{ChangeJournal, JOURNAL_FILE_NAME};
+
+/// Program, UAC ile yönetici olarak tek bir görev için başlatıldıysa (örn. geri yükleme
+/// noktası) o görevi çalıştırır ve çıkış kodunu döndürür. Normal açılışta `None`.
+pub fn run_elevated_task() -> Option<u32> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    restore_point::run_elevated_task(&args)
+}
 
 /// Uygulamanın giriş noktası. `main.rs` sadece bu fonksiyonu çağırır;
 /// mantığı kütüphane (lib) tarafında tutmak, test yazmayı kolaylaştırır.
@@ -42,6 +50,7 @@ pub fn run() {
             history::commands::list_changes,
             history::commands::preview_undo,
             history::commands::apply_undo,
+            restore_point::commands::create_restore_point,
         ])
         .run(tauri::generate_context!())
         .expect("Pırıl başlatılamadı");

@@ -74,6 +74,9 @@ fn to_event(change: &JournalChange) -> HistoryEvent {
             freed_bytes: record.outcome.freed_bytes,
             skipped_files: record.outcome.skipped_files,
         },
+        JournalChange::RestorePointCreated(record) => HistoryEvent::RestorePointCreated {
+            description: record.description.clone(),
+        },
         JournalChange::Unknown => HistoryEvent::Unknown,
     }
 }

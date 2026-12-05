@@ -26,6 +26,9 @@ pub enum HistoryEvent {
         freed_bytes: u64,
         skipped_files: u64,
     },
+    RestorePointCreated {
+        description: String,
+    },
     /// Bu sürümün tanımadığı bir kayıt türü.
     Unknown,
     /// Satır bozuk; okunamadı.

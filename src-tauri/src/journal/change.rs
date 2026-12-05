@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::cleanup::{CleanupFinishedRecord, CleanupStartedRecord};
+use crate::restore_point::RestorePointRecord;
 use crate::startup::StartupChangeRecord;
 
 /// JSON'da `{"kind": "startup.setEnabled", "change": {...}}` biçiminde durur
@@ -17,6 +18,8 @@ pub enum JournalChange {
     CleanupStarted(CleanupStartedRecord),
     #[serde(rename = "cleanup.finished")]
     CleanupFinished(CleanupFinishedRecord),
+    #[serde(rename = "restorePoint.created")]
+    RestorePointCreated(RestorePointRecord),
     /// Bu sürümün tanımadığı tür (örn. daha yeni bir Pırıl'ın yazdığı). Asla yazılmaz;
     /// okurken `JournalEntry::parse` üretir.
     #[serde(skip)]

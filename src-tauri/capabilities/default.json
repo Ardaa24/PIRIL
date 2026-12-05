@@ -12,6 +12,7 @@
     "allow-run-cleanup",
     "allow-list-changes",
     "allow-preview-undo",
-    "allow-apply-undo"
+    "allow-apply-undo",
+    "allow-create-restore-point"
   ]
 }
