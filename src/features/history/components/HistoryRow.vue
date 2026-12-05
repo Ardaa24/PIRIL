@@ -59,6 +59,10 @@ const undone = computed(() => props.entry.undoneBy !== null);
   background: var(--color-success);
 }
 
+.row__marker--restorePointCreated {
+  background: var(--color-text);
+}
+
 .row__main {
   flex: 1;
   min-width: 0;

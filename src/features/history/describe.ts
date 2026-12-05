@@ -31,6 +31,11 @@ export function describeEntry(entry: HistoryEntry): EntryText {
         title: "Temizlik başladı",
         detail: entry.targets.map((target) => TARGET_TEXT[target].label).join(", "),
       };
+    case "restorePointCreated":
+      return {
+        title: "Geri yükleme noktası oluşturuldu",
+        detail: entry.description,
+      };
     case "unknown":
       return {
         title: "Tanınmayan kayıt",

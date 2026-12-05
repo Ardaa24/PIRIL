@@ -23,6 +23,11 @@ export function useHistory() {
    */
   const visible = computed(() => entries.value.filter((entry) => entry.kind !== "cleanupStarted"));
 
+  /** Liste en yeniden eskiye sıralı: ilk eşleşen en son noktadır. */
+  const lastRestorePointMs = computed(
+    () => entries.value.find((entry) => entry.kind === "restorePointCreated")?.timestampMs ?? null,
+  );
+
   async function load(): Promise<void> {
     loading.value = true;
     try {
@@ -69,6 +74,7 @@ export function useHistory() {
 
   return {
     entries: visible,
+    lastRestorePointMs,
     loading,
     error,
     pendingPlan,

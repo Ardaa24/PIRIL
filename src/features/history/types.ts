@@ -12,6 +12,7 @@ export type HistoryEvent =
       freedBytes: number;
       skippedFiles: number;
     }
+  | { kind: "restorePointCreated"; description: string }
   | { kind: "unknown" }
   | { kind: "unreadable" };
 

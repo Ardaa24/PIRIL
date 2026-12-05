@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import BaseButton from "../../components/ui/BaseButton.vue";
 import ConfirmDialog from "../../components/ui/ConfirmDialog.vue";
+import RestorePointCard from "../restore-point/RestorePointCard.vue";
 import HistoryRow from "./components/HistoryRow.vue";
 import { useHistory } from "./useHistory";
 
 const {
   entries,
+  lastRestorePointMs,
   loading,
   error,
   pendingPlan,
@@ -29,6 +31,8 @@ const {
       </div>
       <BaseButton variant="ghost" :disabled="loading" @click="reload">Yenile</BaseButton>
     </header>
+
+    <RestorePointCard :last-created-ms="lastRestorePointMs" @created="reload" />
 
     <p v-if="error" class="notice" role="alert">{{ error }}</p>
 
