@@ -1,6 +1,6 @@
 import { computed, onMounted, ref, shallowRef } from "vue";
 import { toErrorMessage } from "../../core/errors";
-import { applyUndo, fetchHistory, previewUndo } from "./api";
+import { applyUndo, fetchHistory, openStorePage, previewUndo } from "./api";
 import type { HistoryEntry, UndoPlan } from "./types";
 
 /**
@@ -21,7 +21,15 @@ export function useHistory() {
    * "Temizlik başladı" kayıtları gösterilmez: Her hedefin "bitti" kaydı aynı bilgiyi
    * sonucuyla birlikte taşır. Başlangıç kaydı yine de dosyada, denetim için durur.
    */
-  const visible = computed(() => entries.value.filter((entry) => entry.kind !== "cleanupStarted"));
+  const visible = computed(() =>
+    entries.value.filter(
+      (entry) =>
+        entry.kind !== "cleanupStarted" &&
+        // Başarısız bir geri getirme denemesi: hemen yanındaki "geri getirilemedi" kaydı
+        // aynı şeyi nedeniyle söyler; ikisini birden göstermek kafa karıştırır.
+        !(entry.kind === "appRestored" && entry.undoneBy !== null),
+    ),
+  );
 
   /** Liste en yeniden eskiye sıralı: ilk eşleşen en son noktadır. */
   const lastRestorePointMs = computed(
@@ -52,6 +60,19 @@ export function useHistory() {
   async function confirmUndo(): Promise<void> {
     const plan = pendingPlan.value;
     if (!plan) return;
+
+    // Dosyalar yoksa geri alma yapılamaz; onay, Store sayfasını açmak demektir.
+    if (plan.kind === "appRestore" && !plan.filesPresent) {
+      try {
+        await openStorePage(plan.entryId);
+        error.value = null;
+      } catch (cause) {
+        error.value = toErrorMessage(cause, "Microsoft Store açılamadı.");
+      } finally {
+        pendingPlan.value = null;
+      }
+      return;
+    }
 
     undoing.value = true;
     try {

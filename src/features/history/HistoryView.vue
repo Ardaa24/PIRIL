@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import BaseButton from "../../components/ui/BaseButton.vue";
 import ConfirmDialog from "../../components/ui/ConfirmDialog.vue";
 import RestorePointCard from "../restore-point/RestorePointCard.vue";
@@ -17,6 +18,22 @@ const {
   confirmUndo,
   cancelUndo,
 } = useHistory();
+
+const dialogTitle = computed(() => {
+  const plan = pendingPlan.value;
+  if (!plan) return "";
+  if (plan.kind === "startup") return `“${plan.itemName}” değişikliği geri alınsın mı?`;
+  return plan.filesPresent
+    ? `“${plan.displayName}” geri getirilsin mi?`
+    : `“${plan.displayName}” geri getirilemiyor`;
+});
+
+/** Dosyalar yoksa tek seçenek Store sayfasını açmaktır (Store'da olmasa bile denenebilir). */
+const confirmLabel = computed(() =>
+  pendingPlan.value?.kind === "appRestore" && !pendingPlan.value.filesPresent
+    ? "Store'da aç"
+    : "Geri al",
+);
 </script>
 
 <template>
@@ -52,12 +69,43 @@ const {
     <ConfirmDialog
       :open="pendingPlan !== null"
       :busy="undoing"
-      :title="pendingPlan ? `“${pendingPlan.itemName}” değişikliği geri alınsın mı?` : ''"
-      confirm-label="Geri al"
+      :title="dialogTitle"
+      :confirm-label="confirmLabel"
       @confirm="confirmUndo"
       @cancel="cancelUndo"
     >
-      <template v-if="pendingPlan">
+      <template v-if="pendingPlan?.kind === 'appRestore'">
+        <template v-if="pendingPlan.filesPresent">
+          <p>
+            Uygulama, bilgisayarda duran dosyalarından bu kullanıcı için yeniden kaydedilecek.
+            İnternete çıkılmaz.
+          </p>
+          <dl class="plan">
+            <dt>Uygulama</dt>
+            <dd>{{ pendingPlan.displayName }}</dd>
+            <dt>Yayıncı</dt>
+            <dd>{{ pendingPlan.publisher || "Bilinmiyor" }}</dd>
+            <dt>Sürüm</dt>
+            <dd>{{ pendingPlan.version }}</dd>
+          </dl>
+          <p class="plan__note">Geri alma da Pırıl'ın değişiklik kaydına yazılır.</p>
+        </template>
+        <template v-else>
+          <p>
+            Bu uygulamanın dosyaları artık bilgisayarda yok, bu yüzden Pırıl onu internete
+            çıkmadan geri getiremez.
+          </p>
+          <p v-if="pendingPlan.fromStore">
+            İstersen Microsoft Store'daki sayfasını açabilirsin; kurulumu oradan sen yaparsın.
+          </p>
+          <p v-else>
+            Bu uygulama Microsoft Store'dan gelmemiş; Store'da bulunmayabilir. Bilgisayarın
+            üreticisinin sitesine bakman gerekebilir.
+          </p>
+        </template>
+      </template>
+
+      <template v-else-if="pendingPlan?.kind === 'startup'">
         <p>
           {{
             pendingPlan.enabledAfter
