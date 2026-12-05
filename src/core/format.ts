@@ -27,6 +27,13 @@ export function formatBytes(bytes: number): string {
   return `${rounded} ${BYTE_UNITS[unitIndex]}`;
 }
 
+const countFormat = new Intl.NumberFormat(LOCALE);
+
+/** 12345 -> "12.345" */
+export function formatCount(value: number): string {
+  return countFormat.format(value);
+}
+
 /** Oranı yüzdeye çevirir; toplam sıfırsa 0 döner. */
 export function toPercent(part: number, total: number): number {
   return total > 0 ? (part / total) * 100 : 0;
