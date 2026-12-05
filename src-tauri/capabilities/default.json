@@ -3,5 +3,7 @@
   "identifier": "default",
   "description": "Ana pencere için izinler. En dar haliyle başlar; her yeni izin gerekçesiyle eklenir.",
   "windows": ["main"],
-  "permissions": []
+  "permissions": [
+    "allow-system-snapshot"
+  ]
 }
