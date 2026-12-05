@@ -3,7 +3,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::apps::{AppRemovalFailedRecord, AppRemovedRecord};
+use crate::apps::{
+    AppRemovalFailedRecord, AppRemovedRecord, AppRestoreFailedRecord, AppRestoredRecord,
+};
 use crate::cleanup::{CleanupFinishedRecord, CleanupStartedRecord};
 use crate::restore_point::RestorePointRecord;
 use crate::startup::StartupChangeRecord;
@@ -25,6 +27,10 @@ pub enum JournalChange {
     AppRemoved(AppRemovedRecord),
     #[serde(rename = "apps.removalFailed")]
     AppRemovalFailed(AppRemovalFailedRecord),
+    #[serde(rename = "apps.restored")]
+    AppRestored(AppRestoredRecord),
+    #[serde(rename = "apps.restoreFailed")]
+    AppRestoreFailed(AppRestoreFailedRecord),
     /// Bu sürümün tanımadığı tür (örn. daha yeni bir Pırıl'ın yazdığı). Asla yazılmaz;
     /// okurken `JournalEntry::parse` üretir.
     #[serde(skip)]

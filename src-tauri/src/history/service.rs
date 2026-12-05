@@ -87,6 +87,13 @@ fn to_event(change: &JournalChange) -> HistoryEvent {
             outcome: record.outcome,
             message: record.message.clone(),
         },
+        JournalChange::AppRestored(record) => HistoryEvent::AppRestored {
+            display_name: record.display_name.clone(),
+        },
+        JournalChange::AppRestoreFailed(record) => HistoryEvent::AppRestoreFailed {
+            display_name: record.display_name.clone(),
+            message: record.message.clone(),
+        },
         JournalChange::Unknown => HistoryEvent::Unknown,
     }
 }

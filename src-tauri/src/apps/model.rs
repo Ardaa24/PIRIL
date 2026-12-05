@@ -102,6 +102,26 @@ pub struct AppRemovedRecord {
     pub from_store: bool,
 }
 
+/// `apps.restored` kaydı: Bir `apps.removed` kaydını geri alır (`undoOf` ile bağlıdır).
+/// Yeniden kayıttan ÖNCE yazılır.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppRestoredRecord {
+    pub family_name: String,
+    pub display_name: String,
+}
+
+/// `apps.restoreFailed` kaydı: Yeniden kayıt başarısız olursa, denemeyi yapan
+/// `apps.restored` kaydını geri alır (`undoOf` ile ona bağlıdır). Böylece asıl kaldırma
+/// yeniden "geri alınabilir" olur.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppRestoreFailedRecord {
+    pub family_name: String,
+    pub display_name: String,
+    pub message: String,
+}
+
 /// `apps.removalFailed` kaydı: Kayıt yazıldıktan sonra kaldırma başarısız olursa yazılır;
 /// böylece Geçmiş, gerçekleşmemiş bir kaldırmayı geri almaya çalışmaz.
 #[derive(Debug, Clone, Serialize, Deserialize)]

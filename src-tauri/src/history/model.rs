@@ -40,6 +40,13 @@ pub enum HistoryEvent {
         outcome: RemovalOutcome,
         message: Option<String>,
     },
+    AppRestored {
+        display_name: String,
+    },
+    AppRestoreFailed {
+        display_name: String,
+        message: String,
+    },
     /// Bu sürümün tanımadığı bir kayıt türü.
     Unknown,
     /// Satır bozuk; okunamadı.
