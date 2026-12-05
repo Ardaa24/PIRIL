@@ -50,7 +50,7 @@ Sistem verileri sadece ilgili ekran açıkken, 2 saniyede bir toplanır. Pencere
 - [x] Başlangıç uygulamaları yöneticisi
 - [x] Geçici dosya temizliği
 - [x] Değişiklik kaydı, Geri Al ve geri yükleme noktası altyapısı
-- [ ] Hazır gelen uygulamaları kaldırma (koruma listesiyle)
+- [x] Hazır gelen uygulamaları kaldırma (koruma listesiyle)
 - [ ] Servis yöneticisi
 - [ ] Sürüm derlemesi ve otomatik yayın
 
