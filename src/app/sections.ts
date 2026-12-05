@@ -17,7 +17,11 @@ export const SECTIONS: readonly Section[] = [
     label: "Genel bakış",
     view: defineAsyncComponent(() => import("../features/monitor/OverviewView.vue")),
   },
-  { id: "startup", label: "Başlangıç" },
+  {
+    id: "startup",
+    label: "Başlangıç",
+    view: defineAsyncComponent(() => import("../features/startup/StartupView.vue")),
+  },
   { id: "cleanup", label: "Temizlik" },
   { id: "apps", label: "Uygulamalar" },
   { id: "services", label: "Servisler" },

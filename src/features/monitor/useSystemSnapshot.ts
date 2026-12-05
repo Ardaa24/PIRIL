@@ -1,6 +1,7 @@
 import { ref, shallowRef, watch, type Ref } from "vue";
 import { usePolling } from "../../core/usePolling";
 import { hideSplash } from "../../core/splash";
+import { toErrorMessage } from "../../core/errors";
 import { fetchSystemSnapshot } from "./api";
 import type { ProcessSort, SystemSnapshot } from "./types";
 
@@ -21,7 +22,7 @@ export function useSystemSnapshot(sort: Ref<ProcessSort>) {
       snapshot.value = await fetchSystemSnapshot(sort.value);
       error.value = null;
     } catch (cause) {
-      error.value = typeof cause === "string" ? cause : "Sistem bilgisi alınamadı.";
+      error.value = toErrorMessage(cause, "Sistem bilgisi alınamadı.");
     } finally {
       // İlk veri (ya da hata) geldiğinde uygulama gerçekten hazırdır.
       hideSplash();
