@@ -6,12 +6,10 @@ use super::model::{CleanupCategory, CleanupFinishedRecord, CleanupOutcome, Clean
 use super::scan::{AgeRule, walk};
 use super::target::CleanupTarget;
 use crate::error::{AppError, AppResult};
-use crate::journal::ChangeJournal;
+use crate::journal::{ChangeJournal, JournalChange};
 
 /// Kurulum ya da güncelleme sürerken kullanılan dosyalara dokunmamak için.
 const MIN_FILE_AGE: Duration = Duration::from_secs(24 * 60 * 60);
-const JOURNAL_STARTED: &str = "cleanup.started";
-const JOURNAL_FINISHED: &str = "cleanup.finished";
 
 /// Kuru çalıştırma: Bir hedefte silinmeye uygun dosyaları sayar, hiçbir şeyi silmez.
 /// Hedefler ayrı ayrı taranır; arayüz her birinin sonucunu geldikçe gösterebilir.
@@ -35,13 +33,10 @@ pub fn clean(requested: &[CleanupTarget], journal: &ChangeJournal) -> AppResult<
     }
 
     let rule = AgeRule::new(MIN_FILE_AGE);
-    journal.record(
-        JOURNAL_STARTED,
-        &CleanupStartedRecord {
-            targets: targets.clone(),
-            min_age_hours: rule.min_age().as_secs() / 3600,
-        },
-    )?;
+    journal.record(JournalChange::CleanupStarted(CleanupStartedRecord {
+        targets: targets.clone(),
+        min_age_hours: rule.min_age().as_secs() / 3600,
+    }))?;
 
     let mut total = CleanupOutcome::default();
     for target in targets {
@@ -49,13 +44,10 @@ pub fn clean(requested: &[CleanupTarget], journal: &ChangeJournal) -> AppResult<
             continue;
         };
         let outcome = clean_root(&root, rule);
-        journal.record(
-            JOURNAL_FINISHED,
-            &CleanupFinishedRecord {
-                target,
-                outcome: outcome.clone(),
-            },
-        )?;
+        journal.record(JournalChange::CleanupFinished(CleanupFinishedRecord {
+            target,
+            outcome: outcome.clone(),
+        }))?;
         total.add(&outcome);
     }
     Ok(total)

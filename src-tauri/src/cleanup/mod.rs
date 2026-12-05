@@ -5,3 +5,6 @@ mod model;
 mod scan;
 mod service;
 mod target;
+
+pub use model::{CleanupFinishedRecord, CleanupOutcome, CleanupStartedRecord};
+pub use target::CleanupTarget;

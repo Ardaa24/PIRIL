@@ -7,3 +7,5 @@ mod location;
 mod model;
 mod protection;
 mod service;
+
+pub use model::StartupChangeRecord;

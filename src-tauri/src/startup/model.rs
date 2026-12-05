@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::location::StartupLocation;
 
@@ -38,7 +38,7 @@ pub struct ChangePlan {
 }
 
 /// Değişiklik kaydına (journal) yazılan ayrıntı. Geri Al için önceki değeri de saklar.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StartupChangeRecord {
     pub location: StartupLocation,

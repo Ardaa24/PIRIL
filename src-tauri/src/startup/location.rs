@@ -1,7 +1,7 @@
 //! Windows'un başlangıç uygulamalarını tuttuğu yerler ve her birinin "açık/kapalı"
 //! bilgisinin saklandığı `StartupApproved` anahtarı.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE};
 
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -42,7 +42,7 @@ pub enum Source {
     Folder { base_env_var: &'static str },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum StartupLocation {
     UserRegistry,
