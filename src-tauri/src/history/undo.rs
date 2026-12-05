@@ -1,66 +1,121 @@
-//! Geri Al: Kayıttaki bir başlangıç değişikliğini önceki değerine döndürür.
+//! Geri Al: Kayıttaki bir başlangıç değişikliğini önceki değerine döndürür ya da kaldırılan
+//! bir hazır uygulamayı geri getirir.
 //!
 //! Kurallar (sıra önemli, ilk uyan neden gösterilir):
-//! 1. Sadece başlangıç aç/kapat kayıtları geri alınır; temizlik geri alınamaz.
+//! 1. Sadece başlangıç aç/kapat ve uygulama kaldırma kayıtları geri alınır; temizlik
+//!    geri alınamaz.
 //! 2. Geri alma kaydının kendisi geri alınmaz (yığın gibi: son yapılan önce geri alınır).
-//! 3. Zaten geri alınmış kayıt tekrar geri alınmaz.
-//! 4. Aynı ayarda daha yeni ve hâlâ geçerli bir değişiklik varsa önce o geri alınmalıdır.
-//! 5. Kayıt defterindeki güncel değer, değişikliğin yazdığıyla aynı olmalıdır; değilse
-//!    başkası değiştirmiştir ve geri almak onu ezerdi (çakışma).
+//! 3. Zaten geri alınmış kayıt tekrar geri alınmaz. Başarısız olan bir geri alma denemesi
+//!    (kendisi de "geri alınmış" sayılan) bu kuralı tetiklemez.
+//! 4. Gerçekleşmemiş bir kaldırma (sonrasında `apps.removalFailed` var) geri alınmaz.
+//! 5. Aynı ayarda / aynı uygulamada daha yeni ve hâlâ geçerli bir değişiklik varsa önce o
+//!    geri alınmalıdır.
+//! 6. Sistemin güncel durumu denetlenir: Kayıt defterindeki değer değişikliğin yazdığıyla
+//!    aynı olmalı; kaldırılan uygulama şu an kurulu olmamalı (çakışma / gereksiz).
 
 use serde::Serialize;
 
+use crate::apps::{AppRemovedRecord, plan_app_restore, restore_app};
 use crate::error::{AppError, AppResult};
 use crate::journal::{ChangeJournal, JournalChange, JournalEntry, StoredEntry};
 use crate::startup::{
     StartupChangeRecord, approval_bytes, approval_hex, read_approval, restore_approval,
 };
 
-/// Kuru çalıştırma sonucu: Geri alınırsa kayıt defterine tam olarak ne yazılacağı.
+/// Kuru çalıştırma sonucu: Geri alınırsa tam olarak ne olacağı.
 #[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UndoPlan {
-    pub entry_id: usize,
-    pub item_name: String,
-    /// Geri alındıktan sonra öğe açılışta başlayacak mı?
-    pub enabled_after: bool,
-    pub registry_path: String,
-    pub value_name: String,
-    pub current_value_hex: Option<String>,
-    /// `None`: değer silinecek (Windows bunu "açık" sayar).
-    pub restore_value_hex: Option<String>,
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum UndoPlan {
+    /// Kayıt defterine ne yazılacağı.
+    Startup {
+        entry_id: usize,
+        item_name: String,
+        /// Geri alındıktan sonra öğe açılışta başlayacak mı?
+        enabled_after: bool,
+        registry_path: String,
+        value_name: String,
+        current_value_hex: Option<String>,
+        /// `None`: değer silinecek (Windows bunu "açık" sayar).
+        restore_value_hex: Option<String>,
+    },
+    /// Hangi uygulamanın yeniden kaydedileceği.
+    AppRestore {
+        entry_id: usize,
+        display_name: String,
+        publisher: String,
+        version: String,
+        /// Dosyalar yoksa geri alma yapılamaz; arayüz Store seçeneğini sunar.
+        files_present: bool,
+        from_store: bool,
+    },
 }
 
-/// Bir kaydın, kayıt defterine bakmadan, kurallara göre geri alınabilir olup olmadığı.
+/// Geri alınabilecek kayıt türleri.
+enum Target<'a> {
+    Startup(&'a StartupChangeRecord),
+    App(&'a AppRemovedRecord),
+}
+
+/// Bir kaydın, sisteme bakmadan, kurallara göre geri alınabilir olup olmadığı.
 pub fn is_undoable(entries: &[StoredEntry], id: usize) -> bool {
     undoable_record(entries, id).is_ok()
 }
 
 pub fn plan(journal: &ChangeJournal, id: usize) -> AppResult<UndoPlan> {
     let entries = journal.read_all()?;
-    let original = undoable_record(&entries, id)?;
-    let reversal = reversal_of(original)?;
-
-    Ok(UndoPlan {
-        entry_id: id,
-        item_name: original.display_name(),
-        enabled_after: reversal.enabled_after(),
-        registry_path: original.registry_path.clone(),
-        value_name: original.value_name.clone(),
-        current_value_hex: reversal.before_hex.clone(),
-        restore_value_hex: reversal.after_hex.clone(),
-    })
+    match undoable_record(&entries, id)? {
+        Target::Startup(original) => {
+            let reversal = reversal_of(original)?;
+            Ok(UndoPlan::Startup {
+                entry_id: id,
+                item_name: original.display_name(),
+                enabled_after: reversal.enabled_after(),
+                registry_path: original.registry_path.clone(),
+                value_name: original.value_name.clone(),
+                current_value_hex: reversal.before_hex.clone(),
+                restore_value_hex: reversal.after_hex.clone(),
+            })
+        }
+        Target::App(record) => {
+            let plan = plan_app_restore(record)?;
+            Ok(UndoPlan::AppRestore {
+                entry_id: id,
+                display_name: plan.display_name,
+                publisher: plan.publisher,
+                version: plan.version,
+                files_present: plan.files_present,
+                from_store: plan.from_store,
+            })
+        }
+    }
 }
 
-/// Geri almayı uygular: Önce kayda yazılır (asıl kayda bağlanarak), sonra değer döndürülür.
+/// Geri almayı uygular: Önce kayda yazılır (asıl kayda bağlanarak), sonra sistem değiştirilir.
 pub fn apply(journal: &ChangeJournal, id: usize) -> AppResult<()> {
     let entries = journal.read_all()?;
-    let original = undoable_record(&entries, id)?;
-    let reversal = reversal_of(original)?;
-    let restore = parse_hex(reversal.after_hex.as_deref())?;
+    match undoable_record(&entries, id)? {
+        Target::Startup(original) => {
+            let reversal = reversal_of(original)?;
+            let restore = parse_hex(reversal.after_hex.as_deref())?;
+            journal.record_undo(id, JournalChange::StartupSetEnabled(reversal.clone()))?;
+            restore_approval(reversal.location, &reversal.value_name, restore.as_deref())
+        }
+        Target::App(record) => restore_app(journal, id, record),
+    }
+}
 
-    journal.record_undo(id, JournalChange::StartupSetEnabled(reversal.clone()))?;
-    restore_approval(reversal.location, &reversal.value_name, restore.as_deref())
+/// Store sayfasını açmak için: Kayıt bir uygulama kaldırmasıysa onun aile adı. Arayüz
+/// sadece kayıt kimliği gönderir; açılacak adres her zaman kayıt dosyasından gelir.
+pub fn removed_app_family(journal: &ChangeJournal, id: usize) -> AppResult<String> {
+    let entries = journal.read_all()?;
+    match &find(&entries, id).ok_or(AppError::NotFound)?.change {
+        JournalChange::AppRemoved(record) => Ok(record.family_name.clone()),
+        _ => Err(AppError::NotFound),
+    }
 }
 
 /// Geri alma kaydını hazırlar: önce = şu anki değer, sonra = asıl değişiklikten önceki değer.
@@ -86,10 +141,12 @@ fn parse_hex(hex: Option<&str>) -> AppResult<Option<Vec<u8>>> {
         .transpose()
 }
 
-fn undoable_record(entries: &[StoredEntry], id: usize) -> AppResult<&StartupChangeRecord> {
+fn undoable_record(entries: &[StoredEntry], id: usize) -> AppResult<Target<'_>> {
     let entry = find(entries, id).ok_or(AppError::NotFound)?;
-    let JournalChange::StartupSetEnabled(record) = &entry.change else {
-        return Err(AppError::NotUndoable);
+    let target = match &entry.change {
+        JournalChange::StartupSetEnabled(record) => Target::Startup(record),
+        JournalChange::AppRemoved(record) => Target::App(record),
+        _ => return Err(AppError::NotUndoable),
     };
     if entry.undo_of.is_some() {
         return Err(AppError::NotUndoable);
@@ -100,19 +157,46 @@ fn undoable_record(entries: &[StoredEntry], id: usize) -> AppResult<&StartupChan
 
     // Sonraki kayıtlardan geri alınmış olanlar ve geri alma kayıtları "geçerli" sayılmaz:
     // Böylece en son değişiklik geri alınınca bir öncekini geri almak mümkün olur.
-    let superseded = entries
+    let mut later = entries
         .iter()
-        .filter(|stored| stored.id > id && !is_undone(entries, stored.id))
-        .filter_map(|stored| stored.entry.as_ref())
-        .filter(|later| later.undo_of.is_none())
-        .any(|later| {
-            matches!(&later.change, JournalChange::StartupSetEnabled(other)
-                if other.location == record.location && other.value_name == record.value_name)
-        });
-    if superseded {
-        return Err(AppError::Superseded);
+        .filter(|stored| stored.id > id)
+        .filter_map(|stored| Some((stored.id, stored.entry.as_ref()?)));
+
+    match target {
+        Target::Startup(record) => {
+            let superseded = later.any(|(later_id, later)| {
+                later.undo_of.is_none()
+                    && !is_undone(entries, later_id)
+                    && matches!(&later.change, JournalChange::StartupSetEnabled(other)
+                        if other.location == record.location
+                            && other.value_name == record.value_name)
+            });
+            if superseded {
+                return Err(AppError::Superseded);
+            }
+        }
+        Target::App(record) => {
+            for (later_id, later) in later {
+                match &later.change {
+                    // Kaldırma hiç gerçekleşmemiş.
+                    JournalChange::AppRemovalFailed(failed)
+                        if failed.full_name == record.full_name =>
+                    {
+                        return Err(AppError::NotUndoable);
+                    }
+                    JournalChange::AppRemoved(other)
+                        if other.family_name == record.family_name
+                            && later.undo_of.is_none()
+                            && !is_undone(entries, later_id) =>
+                    {
+                        return Err(AppError::Superseded);
+                    }
+                    _ => {}
+                }
+            }
+        }
     }
-    Ok(record)
+    Ok(target)
 }
 
 fn find(entries: &[StoredEntry], id: usize) -> Option<&JournalEntry> {
@@ -122,16 +206,24 @@ fn find(entries: &[StoredEntry], id: usize) -> Option<&JournalEntry> {
         .and_then(|stored| stored.entry.as_ref())
 }
 
+/// Kaydı geri alan ve kendisi de geri alınmamış (örn. başarısız olmamış) bir kayıt var mı?
+/// Geri alma kayıtları her zaman daha sonra yazıldığı için sadece sonraki kayıtlara bakılır;
+/// bu, bozuk bir dosyada sonsuz döngüyü de önler.
 fn is_undone(entries: &[StoredEntry], id: usize) -> bool {
     entries
         .iter()
-        .filter_map(|stored| stored.entry.as_ref())
-        .any(|entry| entry.undo_of == Some(id))
+        .filter(|stored| stored.id > id)
+        .filter_map(|stored| Some((stored.id, stored.entry.as_ref()?)))
+        .any(|(later_id, entry)| entry.undo_of == Some(id) && !is_undone(entries, later_id))
 }
 
 #[cfg(test)]
 mod tests {
     use super::undoable_record;
+    use crate::apps::{
+        AppRemovalFailedRecord, AppRemovedRecord, AppRestoreFailedRecord, AppRestoredRecord,
+        RemovalOutcome,
+    };
     use crate::error::AppError;
     use crate::journal::{JournalChange, JournalEntry, StoredEntry};
     use crate::startup::{StartupChangeRecord, StartupLocation};
@@ -190,6 +282,112 @@ mod tests {
             toggle(2, "A", Some(1)),
         ];
         assert!(reason(&entries, 0).is_none());
+    }
+
+    fn stored(id: usize, change: JournalChange, undo_of: Option<usize>) -> StoredEntry {
+        StoredEntry {
+            id,
+            entry: Some(JournalEntry {
+                timestamp_ms: id as u64,
+                change,
+                undo_of,
+            }),
+        }
+    }
+
+    fn removed(id: usize, name: &str) -> StoredEntry {
+        stored(
+            id,
+            JournalChange::AppRemoved(AppRemovedRecord {
+                family_name: format!("{name}_x"),
+                full_name: format!("{name}_1_x64__x"),
+                name: name.into(),
+                display_name: name.into(),
+                publisher: String::new(),
+                version: "1".into(),
+                install_location: None,
+                from_store: true,
+            }),
+            None,
+        )
+    }
+
+    fn removal_failed(id: usize, name: &str) -> StoredEntry {
+        stored(
+            id,
+            JournalChange::AppRemovalFailed(AppRemovalFailedRecord {
+                family_name: format!("{name}_x"),
+                full_name: format!("{name}_1_x64__x"),
+                display_name: name.into(),
+                outcome: RemovalOutcome::InUse,
+                message: None,
+            }),
+            None,
+        )
+    }
+
+    fn restored(id: usize, name: &str, undo_of: usize) -> StoredEntry {
+        stored(
+            id,
+            JournalChange::AppRestored(AppRestoredRecord {
+                family_name: format!("{name}_x"),
+                display_name: name.into(),
+            }),
+            Some(undo_of),
+        )
+    }
+
+    fn restore_failed(id: usize, name: &str, undo_of: usize) -> StoredEntry {
+        stored(
+            id,
+            JournalChange::AppRestoreFailed(AppRestoreFailedRecord {
+                family_name: format!("{name}_x"),
+                display_name: name.into(),
+                message: "dosyalar yok".into(),
+            }),
+            Some(undo_of),
+        )
+    }
+
+    #[test]
+    fn removed_app_is_undoable_once() {
+        let entries = [removed(0, "A"), removed(1, "B")];
+        assert!(reason(&entries, 0).is_none());
+        assert!(reason(&entries, 1).is_none());
+
+        let entries = [removed(0, "A"), restored(1, "A", 0)];
+        assert!(matches!(reason(&entries, 0), Some(AppError::AlreadyUndone)));
+        assert!(matches!(reason(&entries, 1), Some(AppError::NotUndoable)));
+    }
+
+    #[test]
+    fn failed_removal_is_not_undoable() {
+        let entries = [removed(0, "A"), removal_failed(1, "A"), removed(2, "B")];
+        assert!(matches!(reason(&entries, 0), Some(AppError::NotUndoable)));
+        assert!(reason(&entries, 2).is_none());
+    }
+
+    #[test]
+    fn failed_restore_makes_the_removal_undoable_again() {
+        let entries = [
+            removed(0, "A"),
+            restored(1, "A", 0),
+            restore_failed(2, "A", 1),
+        ];
+        assert!(reason(&entries, 0).is_none());
+        assert!(matches!(reason(&entries, 2), Some(AppError::NotUndoable)));
+    }
+
+    #[test]
+    fn newer_removal_of_same_app_supersedes_older() {
+        // 0: A kaldırıldı, 1: geri getirildi, 2: yeniden kaldırıldı.
+        let entries = [removed(0, "A"), restored(1, "A", 0), removed(2, "A")];
+        assert!(matches!(reason(&entries, 0), Some(AppError::AlreadyUndone)));
+        assert!(reason(&entries, 2).is_none());
+
+        // Geri alınmamış eski bir kayıt (örn. Store'dan elle kurulup yeniden kaldırılmış).
+        let entries = [removed(0, "A"), removed(1, "A")];
+        assert!(matches!(reason(&entries, 0), Some(AppError::Superseded)));
     }
 
     #[test]

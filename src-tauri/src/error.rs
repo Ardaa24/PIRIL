@@ -39,6 +39,14 @@ pub enum AppError {
     )]
     UndoConflict,
 
+    #[error("Bu uygulama zaten kurulu; geri almaya gerek yok.")]
+    AlreadyInstalled,
+
+    #[error(
+        "Bu uygulamanın dosyaları artık bilgisayarda yok; internete çıkmadan geri getirilemez. Microsoft Store'dan yeniden kurabilirsin."
+    )]
+    PackageFilesMissing,
+
     #[error("Windows işlemi başarısız: {0}")]
     System(String),
 

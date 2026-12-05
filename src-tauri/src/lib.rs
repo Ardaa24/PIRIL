@@ -2,6 +2,7 @@
 #[cfg(not(windows))]
 compile_error!("Pırıl yalnızca Windows için derlenir.");
 
+mod apps;
 mod cleanup;
 mod error;
 mod history;
@@ -50,7 +51,11 @@ pub fn run() {
             history::commands::list_changes,
             history::commands::preview_undo,
             history::commands::apply_undo,
+            history::commands::open_store_page,
             restore_point::commands::create_restore_point,
+            apps::commands::list_apps,
+            apps::commands::preview_app_removal,
+            apps::commands::remove_apps,
         ])
         .run(tauri::generate_context!())
         .expect("Pırıl başlatılamadı");

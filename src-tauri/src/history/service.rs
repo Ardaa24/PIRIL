@@ -77,6 +77,23 @@ fn to_event(change: &JournalChange) -> HistoryEvent {
         JournalChange::RestorePointCreated(record) => HistoryEvent::RestorePointCreated {
             description: record.description.clone(),
         },
+        JournalChange::AppRemoved(record) => HistoryEvent::AppRemoved {
+            display_name: record.display_name.clone(),
+            publisher: record.publisher.clone(),
+            version: record.version.clone(),
+        },
+        JournalChange::AppRemovalFailed(record) => HistoryEvent::AppRemovalFailed {
+            display_name: record.display_name.clone(),
+            outcome: record.outcome,
+            message: record.message.clone(),
+        },
+        JournalChange::AppRestored(record) => HistoryEvent::AppRestored {
+            display_name: record.display_name.clone(),
+        },
+        JournalChange::AppRestoreFailed(record) => HistoryEvent::AppRestoreFailed {
+            display_name: record.display_name.clone(),
+            message: record.message.clone(),
+        },
         JournalChange::Unknown => HistoryEvent::Unknown,
     }
 }

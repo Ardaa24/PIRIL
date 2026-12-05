@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-preview-app-removal"
+description = "Enables the preview_app_removal command without any pre-configured scope."
+commands.allow = ["preview_app_removal"]
+
+[[permission]]
+identifier = "deny-preview-app-removal"
+description = "Denies the preview_app_removal command without any pre-configured scope."
+commands.deny = ["preview_app_removal"]

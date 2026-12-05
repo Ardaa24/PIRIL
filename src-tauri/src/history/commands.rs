@@ -26,6 +26,21 @@ pub async fn preview_undo(
     run_blocking(move || undo::plan(&journal, entry_id)).await
 }
 
+/// Kaldırılan bir uygulamanın Microsoft Store sayfasını açar (dosyaları artık yoksa).
+/// Arayüz sadece kayıt kimliğini gönderir; açılacak sayfa kayıttan okunur.
+#[tauri::command]
+pub async fn open_store_page(
+    journal: State<'_, Arc<ChangeJournal>>,
+    entry_id: usize,
+) -> AppResult<()> {
+    let journal = Arc::clone(&journal);
+    run_blocking(move || {
+        let family_name = undo::removed_app_family(&journal, entry_id)?;
+        crate::apps::open_store_page(&family_name)
+    })
+    .await
+}
+
 /// Onaylanan geri almayı uygular ve değişiklik kaydına yazar.
 #[tauri::command]
 pub async fn apply_undo(journal: State<'_, Arc<ChangeJournal>>, entry_id: usize) -> AppResult<()> {

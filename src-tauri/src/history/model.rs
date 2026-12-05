@@ -1,5 +1,6 @@
 use serde::Serialize;
 
+use crate::apps::RemovalOutcome;
 use crate::cleanup::CleanupTarget;
 use crate::startup::StartupLocation;
 
@@ -28,6 +29,23 @@ pub enum HistoryEvent {
     },
     RestorePointCreated {
         description: String,
+    },
+    AppRemoved {
+        display_name: String,
+        publisher: String,
+        version: String,
+    },
+    AppRemovalFailed {
+        display_name: String,
+        outcome: RemovalOutcome,
+        message: Option<String>,
+    },
+    AppRestored {
+        display_name: String,
+    },
+    AppRestoreFailed {
+        display_name: String,
+        message: String,
     },
     /// Bu sürümün tanımadığı bir kayıt türü.
     Unknown,

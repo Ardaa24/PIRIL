@@ -1,4 +1,5 @@
 import { formatBytes, formatCount } from "../../core/format";
+import { OUTCOME_TEXT } from "../apps/types";
 import { TARGET_TEXT } from "../cleanup/types";
 import { LOCATION_LABELS } from "../startup/types";
 import type { HistoryEntry } from "./types";
@@ -35,6 +36,26 @@ export function describeEntry(entry: HistoryEntry): EntryText {
       return {
         title: "Geri yükleme noktası oluşturuldu",
         detail: entry.description,
+      };
+    case "appRemoved":
+      return {
+        title: `“${entry.displayName}” kaldırıldı`,
+        detail: `Sadece bu kullanıcı için · ${entry.publisher || "Yayıncı bilinmiyor"} · ${entry.version}`,
+      };
+    case "appRemovalFailed":
+      return {
+        title: `“${entry.displayName}” kaldırılamadı`,
+        detail: OUTCOME_TEXT[entry.outcome] + (entry.message ? ` · ${entry.message}` : ""),
+      };
+    case "appRestored":
+      return {
+        title: `“${entry.displayName}” geri getirildi`,
+        detail: "Önceki bir kaldırmanın geri alınması · Bilgisayardaki dosyalardan yeniden kaydedildi",
+      };
+    case "appRestoreFailed":
+      return {
+        title: `“${entry.displayName}” geri getirilemedi`,
+        detail: entry.message,
       };
     case "unknown":
       return {

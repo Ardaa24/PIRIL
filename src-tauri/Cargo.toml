@@ -27,8 +27,14 @@ thiserror = "2.0.21"
 # Tauri'nin kullandığı WebView2 sürümüyle aynı olmalı.
 webview2-com = "0.39"
 # webview2-com ile aynı sürüm: zaten derleniyor, ek derleme maliyeti yok.
-# Sadece geri yükleme noktası için gereken parçalar açılır.
+# Sadece gereken parçalar açılır: Win32_* geri yükleme noktası ve pencere işleri için,
+# ApplicationModel / Management_Deployment / Foundation* hazır uygulamaları (Appx)
+# okumak ve kaldırmak için.
 windows = { version = "0.62", features = [
+    "ApplicationModel",
+    "Foundation",
+    "Foundation_Collections",
+    "Management_Deployment",
     "Win32_Security",
     "Win32_System_Com",
     "Win32_System_Ole",

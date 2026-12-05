@@ -42,13 +42,14 @@ impl ChangeJournal {
         }
     }
 
-    /// Bir değişikliği kayda ekler ve diske yazıldığından emin olur.
-    pub fn record(&self, change: JournalChange) -> AppResult<()> {
+    /// Bir değişikliği kayda ekler ve diske yazıldığından emin olur. Yeni kaydın kimliğini döndürür.
+    pub fn record(&self, change: JournalChange) -> AppResult<usize> {
         self.append(change, None)
     }
 
-    /// Başka bir kaydı geri alan değişikliği, o kayda bağlayarak ekler.
-    pub fn record_undo(&self, undo_of: usize, change: JournalChange) -> AppResult<()> {
+    /// Başka bir kaydı geri alan değişikliği, o kayda bağlayarak ekler. Yeni kaydın kimliğini
+    /// döndürür.
+    pub fn record_undo(&self, undo_of: usize, change: JournalChange) -> AppResult<usize> {
         self.append(change, Some(undo_of))
     }
 
@@ -78,7 +79,7 @@ impl ChangeJournal {
         Ok(entries)
     }
 
-    fn append(&self, change: JournalChange, undo_of: Option<usize>) -> AppResult<()> {
+    fn append(&self, change: JournalChange, undo_of: Option<usize>) -> AppResult<usize> {
         let entry = JournalEntry {
             timestamp_ms: unix_millis(),
             change,
@@ -90,13 +91,26 @@ impl ChangeJournal {
         if let Some(dir) = self.path.parent() {
             fs::create_dir_all(dir)?;
         }
+        let existing = match fs::read(&self.path) {
+            Ok(bytes) => bytes,
+            Err(error) if error.kind() == ErrorKind::NotFound => Vec::new(),
+            Err(error) => return Err(error.into()),
+        };
         let mut file = OpenOptions::new()
             .create(true)
             .append(true)
             .open(&self.path)?;
+
+        // Yarıda kalmış son satır yeni kayda yapışmasın diye önce satır sonu eklenir.
+        // Böylece yeni kaydın kimliği her zaman "dosyadaki satır sonu sayısı" olur.
+        let mut id = existing.iter().filter(|&&byte| byte == b'\n').count();
+        if existing.last().is_some_and(|&byte| byte != b'\n') {
+            writeln!(file)?;
+            id += 1;
+        }
         writeln!(file, "{line}")?;
         file.sync_all()?;
-        Ok(())
+        Ok(id)
     }
 
     fn guard(&self) -> AppResult<MutexGuard<'_, ()>> {
@@ -204,6 +218,28 @@ mod tests {
         assert!(matches!(
             &entries[1].entry.as_ref().unwrap().change,
             JournalChange::CleanupFinished(record) if record.outcome.skipped_files == 1
+        ));
+    }
+
+    #[test]
+    fn returned_ids_match_read_ids_even_after_a_torn_line() {
+        let (dir, journal) = TempJournal::new("ids");
+        assert_eq!(journal.record(finished(1)).unwrap(), 0);
+        assert_eq!(journal.record_undo(0, finished(2)).unwrap(), 1);
+
+        // Yarıda kalmış (satır sonu olmayan) bir yazmayı taklit et.
+        let mut content = std::fs::read(dir.file()).unwrap();
+        content.extend_from_slice(b"{yarim");
+        std::fs::write(dir.file(), content).unwrap();
+
+        let id = journal.record(finished(3)).unwrap();
+        assert_eq!(id, 3);
+        let entries = journal.read_all().unwrap();
+        assert!(entries[2].entry.is_none());
+        let last = entries.iter().find(|stored| stored.id == id).unwrap();
+        assert!(matches!(
+            &last.entry.as_ref().unwrap().change,
+            JournalChange::CleanupFinished(record) if record.outcome.deleted_files == 3
         ));
     }
 
