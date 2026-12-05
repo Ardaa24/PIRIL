@@ -8,10 +8,10 @@ use super::target::CleanupTarget;
 use crate::error::{AppResult, run_blocking};
 use crate::journal::ChangeJournal;
 
-/// Kuru çalıştırma: Her hedefte silinmeye uygun dosyaların sayısını ve boyutunu döndürür.
+/// Kuru çalıştırma: Bir hedefte silinmeye uygun dosyaların sayısını ve boyutunu döndürür.
 #[tauri::command]
-pub async fn scan_cleanup() -> AppResult<Vec<CleanupCategory>> {
-    run_blocking(|| Ok(service::scan())).await
+pub async fn scan_cleanup(target: CleanupTarget) -> AppResult<CleanupCategory> {
+    run_blocking(move || service::scan(target)).await
 }
 
 /// Onaylanan hedefleri temizler ve değişiklik kaydına yazar.

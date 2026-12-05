@@ -13,13 +13,10 @@ const MIN_FILE_AGE: Duration = Duration::from_secs(24 * 60 * 60);
 const JOURNAL_STARTED: &str = "cleanup.started";
 const JOURNAL_FINISHED: &str = "cleanup.finished";
 
-/// Kuru çalıştırma: Her hedefte silinmeye uygun dosyaları sayar, hiçbir şeyi silmez.
-pub fn scan() -> Vec<CleanupCategory> {
-    let rule = AgeRule::new(MIN_FILE_AGE);
-    CleanupTarget::ALL
-        .into_iter()
-        .filter_map(|target| summarize(target, rule))
-        .collect()
+/// Kuru çalıştırma: Bir hedefte silinmeye uygun dosyaları sayar, hiçbir şeyi silmez.
+/// Hedefler ayrı ayrı taranır; arayüz her birinin sonucunu geldikçe gösterebilir.
+pub fn scan(target: CleanupTarget) -> AppResult<CleanupCategory> {
+    summarize(target, AgeRule::new(MIN_FILE_AGE)).ok_or(AppError::NotFound)
 }
 
 /// Seçilen hedefleri temizler. Önce niyet değişiklik kaydına yazılır; yazılamazsa hiçbir
@@ -159,8 +156,8 @@ mod tests {
     #[ignore = "gerçek sistem verisi okur"]
     fn scans_this_machine() {
         let started = std::time::Instant::now();
-        let categories = super::scan();
-        for category in &categories {
+        for target in crate::cleanup::target::CleanupTarget::ALL {
+            let category = super::scan(target).unwrap();
             println!(
                 "{:<14} dosya={:<7} bayt={:<12} yonetici={}",
                 format!("{:?}", category.target),
