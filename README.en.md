@@ -28,11 +28,14 @@ Every operation that changes your system (disabling a startup item, uninstalling
 
 ## Performance goals
 
-| Metric | Goal | Measured |
+| Metric | Goal | Measured (v0.1.0, step 3) |
 |---|---|---|
-| Cold start | < 1 s | not measured yet |
-| Idle RAM | as low as possible | not measured yet |
-| Idle CPU | ~0% | not measured yet |
+| Startup (until the window is visible) | < 1 s | first cold start ~0.75 s, later starts 30–250 ms |
+| Idle RAM | as low as possible | Pırıl process ~5 MB; ~170 MB private memory including WebView2 |
+| Idle CPU | ~0% | ~0% (0.03% over 10 s) |
+| App binary | small | 4.3 MB |
+
+Measured on Windows 11, a 12-core laptop, release build, 3 runs. Most of the RAM belongs to Windows' shared WebView2 component (mainly its GPU process).
 
 System data is collected only while the relevant screen is open; monitoring stops while the window is hidden.
 

@@ -28,11 +28,14 @@ Sisteminizi değiştiren her işlem (başlangıç öğesini kapatmak, uygulama k
 
 ## Performans hedefleri
 
-| Ölçüt | Hedef | Ölçülen |
+| Ölçüt | Hedef | Ölçülen (v0.1.0, Adım 3) |
 |---|---|---|
-| Soğuk açılış | < 1 sn | henüz ölçülmedi |
-| Boşta RAM | mümkün olduğunca düşük | henüz ölçülmedi |
-| Boşta CPU | ~%0 | henüz ölçülmedi |
+| Açılış (pencere görünene kadar) | < 1 sn | ilk soğuk açılış ~0,75 sn, sonraki açılışlar 30–250 ms |
+| Boşta RAM | mümkün olduğunca düşük | Pırıl süreci ~5 MB; WebView2 dahil toplam ~170 MB özel bellek |
+| Boşta CPU | ~%0 | ~%0 (10 sn ölçümde %0,03) |
+| Uygulama dosyası | küçük | 4,3 MB |
+
+Ölçüm: Windows 11, 12 çekirdekli dizüstü, release derlemesi, 3 deneme. RAM'in büyük kısmı Windows'un ortak WebView2 bileşenine aittir (çoğu ekran kartı süreci).
 
 Sistem verileri sadece ilgili ekran açıkken toplanır; pencere gizliyken izleme durur.
 
