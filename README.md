@@ -4,7 +4,7 @@
 
 Pırıl, Windows 10/11 için açık kaynak, hafif ve şeffaf bir performans aracıdır. Bilgisayarınızda neyin kaynak tükettiğini gösterir; başlangıç uygulamalarını, geçici dosyaları, hazır gelen uygulamaları ve servisleri **ne yapacağını önceden göstererek** ve **geri alınabilir şekilde** düzenlemenize yardım eder.
 
-> **Durum:** Erken geliştirme aşamasında... Henüz kullanıma hazır bir sürüm yok.
+> **Durum:** Erken geliştirme aşamasında... 
 
 ## Gizlilik
 
