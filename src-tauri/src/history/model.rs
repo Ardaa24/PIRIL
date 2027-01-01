@@ -78,4 +78,6 @@ pub struct HistoryEntry {
     pub undone_by: Option<usize>,
     /// Kurallara göre Geri Al düğmesi gösterilebilir mi? (Çakışma, onay anında denetlenir.)
     pub undoable: bool,
+    /// Kayıt önceden yazıldı ama değişiklik gerçekleşmedi (UAC reddi, hata).
+    pub not_applied: bool,
 }
