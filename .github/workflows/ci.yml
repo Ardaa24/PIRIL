@@ -78,3 +78,7 @@ jobs:
       - name: Rust testleri
         working-directory: src-tauri
         run: cargo test --locked
+
+      # Bağımlılık eklenince ya da güncellenince lisans dosyasının unutulmasını önler.
+      - name: Üçüncü taraf lisansları güncel mi
+        run: npm run notices -- --check
