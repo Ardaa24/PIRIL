@@ -17,7 +17,7 @@ pub fn list_services() -> AppResult<Vec<ServiceInfo>> {
 }
 
 /// Bir servis için Pırıl'ın kuralı: hangi grupta, neden korunuyor, katalogda ne yazıyor ve
-/// seçilirse hangi türe çekilir. Liste de, #20'deki yönetici kopyası da aynı kuralı kullanır.
+/// seçilirse hangi türe çekilir. Ana uygulama da yönetici kopyası da aynı kuralı kullanır.
 pub struct Policy {
     pub publisher: Publisher,
     pub group: ServiceGroup,
@@ -120,7 +120,7 @@ fn classify_all(raw: Vec<RawService>) -> Vec<ServiceInfo> {
 
 /// Ham servisi arayüz bilgisine çevirir. Başlangıç türü bir sürücü türüyse (Win32
 /// servislerinde olmaz) servis listeye girmez.
-fn classify(service: RawService) -> Option<ServiceInfo> {
+pub fn classify(service: RawService) -> Option<ServiceInfo> {
     let start_type = StartType::from_raw(service.start_type, service.delayed)?;
     let policy = policy(
         &service.name,
