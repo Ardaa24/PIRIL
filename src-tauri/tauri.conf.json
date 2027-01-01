@@ -31,6 +31,7 @@
     "targets": ["nsis"],
     "publisher": "Pırıl contributors",
     "copyright": "Copyright (c) 2026 Pırıl contributors",
+    "licenseFile": "installer/kullanim-kosullari.txt",
     "homepage": "https://github.com/Ardaa24/PIRIL",
     "icon": [
       "icons/32x32.png",
