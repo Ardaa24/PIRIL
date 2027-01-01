@@ -32,14 +32,13 @@ Sisteminizi değiştiren her işlem (başlangıç öğesini kapatmak, uygulama k
 
 | Ölçüt | Hedef | Ölçülen (v0.1.0) |
 |---|---|---|
-| Açılış (pencere görünene kadar) | < 1 sn | ilk soğuk açılış ~0,75 sn, sonraki açılışlar ~0,35 sn |
-| Boşta RAM | mümkün olduğunca düşük | Pırıl süreci ~5 MB; WebView2 dahil toplam ~170 MB özel bellek |
-| Boşta CPU | ~%0 | ~%0 (10 sn ölçümde %0,03) |
-| Uygulama dosyası | küçük | 3,8 MB (kurulum paketi 3,3 MB) |
-| İzleme ekranı açıkken | düşük | toplam CPU %0,2–1; Pırıl süreci ~12 MB |
-| Pencere küçültülmüşken | ~%0 | Pırıl süreci 0 ms CPU (izleme tamamen durur) |
+| Açılış (pencere görünene kadar) | < 1 sn | ilk soğuk açılış ~0,75 sn, sonraki açılışlar ~0,37 sn |
+| Boşta CPU (pencere küçültülmüş) | ~%0 | Pırıl süreci %0; WebView2 dahil toplam ~%0,1 |
+| İzleme ekranı açıkken CPU | düşük | toplam ~%0,6 (Pırıl süreci %0,07) |
+| RAM | mümkün olduğunca düşük | Pırıl süreci ~12 MB; WebView2 dahil toplam ~190 MB özel bellek |
+| Uygulama dosyası | küçük | 3,8 MB (kurulum paketi 3,4 MB) |
 
-Ölçüm: Windows 11, 12 çekirdekli dizüstü, release derlemesi, 3 deneme. RAM'in büyük kısmı Windows'un ortak WebView2 bileşenine aittir (çoğu ekran kartı süreci).
+Ölçüm: Windows 11, 12 çekirdekli dizüstü, release derlemesi; açılış 10 denemenin ortancası, CPU 10 saniyelik ölçüm. Soğuk açılış Adım 3'te ölçüldü. RAM'in büyük kısmı Windows'un ortak WebView2 bileşenine aittir (çoğu ekran kartı süreci).
 
 Sürüm derlemesi `opt-level = "s"` kullanır. `3` ile karşılaştırıldığında dosya yaklaşık %27 küçüldü (5,1 → 3,8 MB); 12'şer açılışta süre aynı kaldı (ortanca 353 ve 352 ms), Pırıl sürecinin CPU ve bellek kullanımında fark çıkmadı.
 
