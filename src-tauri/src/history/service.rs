@@ -94,6 +94,16 @@ fn to_event(change: &JournalChange) -> HistoryEvent {
             display_name: record.display_name.clone(),
             message: record.message.clone(),
         },
+        JournalChange::ServiceStartTypeChanged(record) => HistoryEvent::ServiceStartTypeChanged {
+            display_name: record.display_name.clone(),
+            before: record.before,
+            after: record.after,
+        },
+        JournalChange::ServiceChangeFailed(record) => HistoryEvent::ServiceChangeFailed {
+            display_name: record.display_name.clone(),
+            outcome: record.outcome,
+            message: record.message.clone(),
+        },
         JournalChange::Unknown => HistoryEvent::Unknown,
     }
 }

@@ -2,6 +2,7 @@ use serde::Serialize;
 
 use crate::apps::RemovalOutcome;
 use crate::cleanup::CleanupTarget;
+use crate::services::{ServiceChangeOutcome, StartType};
 use crate::startup::StartupLocation;
 
 /// Geçmiş ekranının gösterdiği olay. Kayıt biçiminden bağımsızdır: Arayüz, kayıt
@@ -46,6 +47,16 @@ pub enum HistoryEvent {
     AppRestoreFailed {
         display_name: String,
         message: String,
+    },
+    ServiceStartTypeChanged {
+        display_name: String,
+        before: StartType,
+        after: StartType,
+    },
+    ServiceChangeFailed {
+        display_name: String,
+        outcome: ServiceChangeOutcome,
+        message: Option<String>,
     },
     /// Bu sürümün tanımadığı bir kayıt türü.
     Unknown,
