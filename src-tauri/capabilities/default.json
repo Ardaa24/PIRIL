@@ -18,6 +18,8 @@
     "allow-preview-app-removal",
     "allow-remove-apps",
     "allow-open-store-page",
-    "allow-list-services"
+    "allow-list-services",
+    "allow-preview-service-changes",
+    "allow-apply-service-changes"
   ]
 }
