@@ -26,6 +26,15 @@ impl StartType {
         }
     }
 
+    /// Windows'un başlangıç türü numarası. Gecikmeli otomatik, otomatikle aynı numaradır.
+    pub fn raw(self) -> u32 {
+        match self {
+            Self::Automatic | Self::DelayedAutomatic => 2,
+            Self::Manual => 3,
+            Self::Disabled => 4,
+        }
+    }
+
     /// Servisin kendiliğinden başlama gücü: Otomatik türler en güçlü, devre dışı en zayıf.
     /// Pırıl bir servisi yalnızca daha zayıf bir türe çekmeyi önerir.
     pub fn strength(self) -> u8 {
@@ -134,4 +143,90 @@ pub struct RawService {
     pub delayed: bool,
     /// Servis exe'sinin sürüm bilgisindeki şirket adı; okunamazsa `None`.
     pub company: Option<String>,
+}
+
+/// İstenen tek değişiklik: kullanıcının onay penceresinde gördüğü "önceki → yeni".
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceChange {
+    pub name: String,
+    pub from: StartType,
+    pub to: StartType,
+}
+
+/// Kuru çalıştırma sonucu: Onaylanırsa tam olarak neyin değişeceği.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceChangePlan {
+    pub items: Vec<PlannedServiceChange>,
+    /// İstenip de değiştirilmeyecek olanlar, nedeniyle.
+    pub rejected: Vec<ServiceChangeResult>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlannedServiceChange {
+    pub name: String,
+    pub display_name: String,
+    pub publisher: Publisher,
+    pub state: RunState,
+    pub from: StartType,
+    pub to: StartType,
+}
+
+/// Bir servisteki değişikliğin sonucu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ServiceChangeOutcome {
+    Changed,
+    /// Kullanıcı UAC onayını vermedi; hiçbir şey değişmedi.
+    Declined,
+    /// Korunuyor; hiç denenmedi.
+    Protected,
+    /// Yalnızca görüntülenen servis ya da Pırıl'ın bu servise uygulamadığı bir tür.
+    NotAllowed,
+    /// Zaten önerilen türde ya da daha kısıtlı.
+    AlreadySet,
+    /// Listede yok; liste güncel olmayabilir.
+    NotFound,
+    /// Başlangıç türü arada başka biri tarafından değiştirilmiş.
+    Conflict,
+    /// Windows değişikliği yapmadı; servis eski türünde.
+    Failed,
+    /// Yönetici kopyası çalıştı ama sonuç doğrulanamadı.
+    Unverified,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceChangeResult {
+    pub name: String,
+    /// Servis bulunamadıysa kısa ad.
+    pub display_name: String,
+    pub outcome: ServiceChangeOutcome,
+    pub message: Option<String>,
+}
+
+/// `services.startTypeChanged` kaydı: Değişiklikten ÖNCE yazılır. Geri Al `before`
+/// türüne döner.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceStartTypeRecord {
+    pub name: String,
+    pub display_name: String,
+    pub before: StartType,
+    pub after: StartType,
+}
+
+/// `services.startTypeChangeFailed` kaydı: Önceden yazılan değişiklik gerçekleşmedi (UAC
+/// reddi, hata); Geçmiş onu geri almaya çalışmasın.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceChangeFailedRecord {
+    /// Gerçekleşmeyen değişikliğin kayıt kimliği.
+    pub change_id: usize,
+    pub name: String,
+    pub display_name: String,
+    pub outcome: ServiceChangeOutcome,
+    pub message: Option<String>,
 }
