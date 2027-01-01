@@ -40,3 +40,20 @@ jobs:
       # Rust denetimlerinden önce gelir: Tauri derlenirken dist klasörünü arar.
       - name: Tür denetimi ve ön yüz derlemesi
         run: npm run build
+
+      # Çalıştırıcıda rustup hazır gelir; ayrı bir üçüncü taraf eylem gerekmez.
+      - name: Rust araçlarını kur
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+
+      - name: Rust biçim denetimi
+        working-directory: src-tauri
+        run: cargo fmt --check
+
+      - name: Rust kod denetimi (clippy)
+        working-directory: src-tauri
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      # Gerçek sistem verisi okuyan testler #[ignore] işaretlidir, burada çalışmaz.
+      - name: Rust testleri
+        working-directory: src-tauri
+        run: cargo test --locked
