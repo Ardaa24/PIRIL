@@ -4,9 +4,6 @@
 use super::model::RestorePointOutcome;
 use super::system::{self, SetPointError};
 
-/// Ana uygulamanın yönetici kopyasını başlatırken verdiği tek argüman.
-/// Serbest metin kabul edilmez: kopya ne yapacağını argümandan değil, koddan bilir.
-pub const ARG: &str = "--restore-point";
 pub const DESCRIPTION: &str = "Pırıl: elle oluşturulan nokta";
 
 pub fn run() -> RestorePointOutcome {

@@ -10,6 +10,7 @@ use windows::Win32::UI::Shell::{
 use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
 use windows::core::{HSTRING, PCWSTR, w};
 
+use super::Task;
 use crate::error::{AppError, AppResult};
 
 pub enum Launch {
@@ -30,10 +31,10 @@ impl Drop for OwnedHandle {
     }
 }
 
-/// Kendi exe'mizi `argument` ile yönetici olarak başlatır ve bitmesini bekler.
-pub fn run_elevated(argument: &str, timeout: Duration) -> AppResult<Launch> {
+/// Kendi exe'mizi `task` için yönetici olarak başlatır ve bitmesini bekler.
+pub fn run_elevated(task: &Task, timeout: Duration) -> AppResult<Launch> {
     let exe = HSTRING::from(std::env::current_exe()?.as_os_str());
-    let parameters = HSTRING::from(argument);
+    let parameters = HSTRING::from(task.arguments());
 
     let mut info = SHELLEXECUTEINFOW {
         cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
