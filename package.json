@@ -1,7 +1,6 @@
 {
   "name": "piril",
   "private": true,
-  "version": "0.1.0",
   "description": "Açık kaynak, hafif Windows performans aracı",
   "license": "MIT",
   "type": "module",
