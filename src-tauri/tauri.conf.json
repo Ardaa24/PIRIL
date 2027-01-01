@@ -29,8 +29,8 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
-    "publisher": "PÄ±rÄ±l contributors",
-    "copyright": "Copyright (c) 2026 PÄ±rÄ±l contributors",
+    "publisher": "Pırıl contributors",
+    "copyright": "Copyright (c) 2026 Pırıl contributors",
     "homepage": "https://github.com/Ardaa24/PIRIL",
     "icon": [
       "icons/32x32.png",

@@ -1,6 +1,6 @@
 [package]
 name = "piril"
-# SÃ¼rÃ¼m numarasÄ±nÄ±n tek kaynaÄŸÄ±: paket adÄ± ve kurulum bilgileri de buradan okunur.
+# Sürüm numarasının tek kaynağı: kurulum paketi de numarayı buradan okur.
 version = "0.1.0"
 description = "Açık kaynak, hafif Windows performans aracı"
 authors = ["Pırıl contributors"]
