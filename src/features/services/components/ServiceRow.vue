@@ -166,7 +166,7 @@ label.row__body:hover {
 }
 
 .row__arrow {
-  margin: 0 0.15em;
+  margin: 0 0.35em 0 0.1em;
   color: var(--color-text-subtle);
 }
 
