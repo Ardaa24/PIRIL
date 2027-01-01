@@ -1,0 +1,8 @@
+<!-- Pırıl simgesi: "pırıl." yazısının p harfi ve noktası. Diğer simge dosyaları bundan üretilir:
+     npm run tauri icon src-tauri/icons/icon.svg -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" rx="224" fill="#f2502e"/>
+  <path fill="#ffffff" d="M176 206h136v630H176z"/>
+  <circle cx="412" cy="442" r="168" fill="none" stroke="#ffffff" stroke-width="136"/>
+  <circle cx="766" cy="594" r="84" fill="#191c1f"/>
+</svg>
