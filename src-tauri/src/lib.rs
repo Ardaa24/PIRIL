@@ -2,6 +2,7 @@
 #[cfg(not(windows))]
 compile_error!("Pırıl yalnızca Windows için derlenir.");
 
+mod about;
 mod apps;
 mod cleanup;
 mod elevation;
@@ -71,6 +72,8 @@ pub fn run() {
             services::commands::preview_service_changes,
             services::commands::apply_service_changes,
             window_theme::set_window_theme,
+            about::commands::app_version,
+            about::commands::open_about_target,
         ])
         .run(tauri::generate_context!())
         .expect("Pırıl başlatılamadı");
