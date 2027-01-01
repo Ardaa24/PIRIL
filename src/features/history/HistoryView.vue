@@ -3,6 +3,7 @@ import { computed } from "vue";
 import BaseButton from "../../components/ui/BaseButton.vue";
 import ConfirmDialog from "../../components/ui/ConfirmDialog.vue";
 import RestorePointCard from "../restore-point/RestorePointCard.vue";
+import { START_TYPE_TEXT } from "../services/types";
 import HistoryRow from "./components/HistoryRow.vue";
 import { useHistory } from "./useHistory";
 
@@ -23,6 +24,7 @@ const dialogTitle = computed(() => {
   const plan = pendingPlan.value;
   if (!plan) return "";
   if (plan.kind === "startup") return `“${plan.itemName}” değişikliği geri alınsın mı?`;
+  if (plan.kind === "service") return `“${plan.displayName}” servisi geri alınsın mı?`;
   return plan.filesPresent
     ? `“${plan.displayName}” geri getirilsin mi?`
     : `“${plan.displayName}” geri getirilemiyor`;
@@ -103,6 +105,24 @@ const confirmLabel = computed(() =>
             üreticisinin sitesine bakman gerekebilir.
           </p>
         </template>
+      </template>
+
+      <template v-else-if="pendingPlan?.kind === 'service'">
+        <p>
+          Servisin başlangıç türü, Pırıl'ın değiştirmesinden önceki hâline dönecek. Windows yönetici
+          izni isteyecek; servis şimdi başlatılmaz ya da durdurulmaz.
+        </p>
+        <dl class="plan">
+          <dt>Servis</dt>
+          <dd>{{ pendingPlan.name }}</dd>
+          <dt>Şu an</dt>
+          <dd>{{ START_TYPE_TEXT[pendingPlan.current] }}</dd>
+          <dt>Geri alınınca</dt>
+          <dd>{{ START_TYPE_TEXT[pendingPlan.restore] }}</dd>
+        </dl>
+        <p class="plan__note">
+          Yeniden başlatınca etkili olur. Geri alma da Pırıl'ın değişiklik kaydına yazılır.
+        </p>
       </template>
 
       <template v-else-if="pendingPlan?.kind === 'startup'">

@@ -4,11 +4,13 @@ compile_error!("Pırıl yalnızca Windows için derlenir.");
 
 mod apps;
 mod cleanup;
+mod elevation;
 mod error;
 mod history;
 mod journal;
 mod monitor;
 mod restore_point;
+mod services;
 mod startup;
 mod window_background;
 mod window_visibility;
@@ -23,7 +25,11 @@ use journal::{ChangeJournal, JOURNAL_FILE_NAME};
 /// noktası) o görevi çalıştırır ve çıkış kodunu döndürür. Normal açılışta `None`.
 pub fn run_elevated_task() -> Option<u32> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    restore_point::run_elevated_task(&args)
+    match elevation::Task::parse(&args)? {
+        elevation::Task::CreateRestorePoint => Some(restore_point::run_elevated_task()),
+        elevation::Task::ChangeServices(items) => Some(services::run_change_task(&items)),
+        elevation::Task::RestoreServices(items) => Some(services::run_restore_task(&items)),
+    }
 }
 
 /// Uygulamanın giriş noktası. `main.rs` sadece bu fonksiyonu çağırır;
@@ -56,6 +62,9 @@ pub fn run() {
             apps::commands::list_apps,
             apps::commands::preview_app_removal,
             apps::commands::remove_apps,
+            services::commands::list_services,
+            services::commands::preview_service_changes,
+            services::commands::apply_service_changes,
         ])
         .run(tauri::generate_context!())
         .expect("Pırıl başlatılamadı");

@@ -8,6 +8,7 @@ use crate::apps::{
 };
 use crate::cleanup::{CleanupFinishedRecord, CleanupStartedRecord};
 use crate::restore_point::RestorePointRecord;
+use crate::services::{ServiceChangeFailedRecord, ServiceStartTypeRecord};
 use crate::startup::StartupChangeRecord;
 
 /// JSON'da `{"kind": "startup.setEnabled", "change": {...}}` biçiminde durur
@@ -31,6 +32,10 @@ pub enum JournalChange {
     AppRestored(AppRestoredRecord),
     #[serde(rename = "apps.restoreFailed")]
     AppRestoreFailed(AppRestoreFailedRecord),
+    #[serde(rename = "services.startTypeChanged")]
+    ServiceStartTypeChanged(ServiceStartTypeRecord),
+    #[serde(rename = "services.startTypeChangeFailed")]
+    ServiceChangeFailed(ServiceChangeFailedRecord),
     /// Bu sürümün tanımadığı tür (örn. daha yeni bir Pırıl'ın yazdığı). Asla yazılmaz;
     /// okurken `JournalEntry::parse` üretir.
     #[serde(skip)]

@@ -1,16 +1,12 @@
 import { computed, onMounted, ref, shallowRef } from "vue";
 import { toErrorMessage } from "../../core/errors";
+import { matchesSearch } from "../../core/search";
 import { createRestorePoint } from "../restore-point/api";
 import { OUTCOME_TEXT as RESTORE_OUTCOME_TEXT } from "../restore-point/types";
 import { fetchApps, previewAppRemoval, removeApps } from "./api";
 import type { AppGroup, AppPackage, RemovalPlan, RemovalResult } from "./types";
 
 const GROUP_ORDER: readonly AppGroup[] = ["recommended", "other", "protected"];
-
-/** Aramada büyük/küçük harf ve Türkçe karakter farkı gözetilmez ("ı" / "I" dahil). */
-function normalize(text: string): string {
-  return text.toLocaleLowerCase("tr-TR");
-}
 
 /**
  * Uygulamalar ekranının durumu ve güvenli kaldırma akışı:
@@ -37,14 +33,9 @@ export function useApps() {
   const busy = computed(() => phase.value !== "idle");
 
   const groups = computed(() => {
-    const needle = normalize(query.value.trim());
-    const matches = needle
-      ? apps.value.filter((app) =>
-          [app.displayName, app.publisher, app.name].some((text) =>
-            normalize(text).includes(needle),
-          ),
-        )
-      : apps.value;
+    const matches = apps.value.filter((app) =>
+      matchesSearch(query.value, [app.displayName, app.publisher, app.name]),
+    );
     return GROUP_ORDER.map((group) => ({
       group,
       apps: matches.filter((app) => app.group === group),

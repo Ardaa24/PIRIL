@@ -1,23 +1,26 @@
-//! Geri Al: Kayıttaki bir başlangıç değişikliğini önceki değerine döndürür ya da kaldırılan
-//! bir hazır uygulamayı geri getirir.
+//! Geri Al: Kayıttaki bir başlangıç ya da servis değişikliğini önceki değerine döndürür ya da
+//! kaldırılan bir hazır uygulamayı geri getirir.
 //!
 //! Kurallar (sıra önemli, ilk uyan neden gösterilir):
-//! 1. Sadece başlangıç aç/kapat ve uygulama kaldırma kayıtları geri alınır; temizlik
-//!    geri alınamaz.
+//! 1. Sadece başlangıç aç/kapat, uygulama kaldırma ve servis başlangıç türü kayıtları geri
+//!    alınır; temizlik geri alınamaz.
 //! 2. Geri alma kaydının kendisi geri alınmaz (yığın gibi: son yapılan önce geri alınır).
 //! 3. Zaten geri alınmış kayıt tekrar geri alınmaz. Başarısız olan bir geri alma denemesi
 //!    (kendisi de "geri alınmış" sayılan) bu kuralı tetiklemez.
-//! 4. Gerçekleşmemiş bir kaldırma (sonrasında `apps.removalFailed` var) geri alınmaz.
+//! 4. Gerçekleşmemiş bir kaldırma ya da servis değişikliği (sonrasında `...Failed` kaydı var)
+//!    geri alınmaz.
 //! 5. Aynı ayarda / aynı uygulamada daha yeni ve hâlâ geçerli bir değişiklik varsa önce o
 //!    geri alınmalıdır.
 //! 6. Sistemin güncel durumu denetlenir: Kayıt defterindeki değer değişikliğin yazdığıyla
-//!    aynı olmalı; kaldırılan uygulama şu an kurulu olmamalı (çakışma / gereksiz).
+//!    aynı olmalı; servis hâlâ değişikliğin bıraktığı türde olmalı; kaldırılan uygulama şu an
+//!    kurulu olmamalı (çakışma / gereksiz).
 
 use serde::Serialize;
 
 use crate::apps::{AppRemovedRecord, plan_app_restore, restore_app};
 use crate::error::{AppError, AppResult};
 use crate::journal::{ChangeJournal, JournalChange, JournalEntry, StoredEntry};
+use crate::services::{ServiceStartTypeRecord, StartType, plan_service_restore, restore_service};
 use crate::startup::{
     StartupChangeRecord, approval_bytes, approval_hex, read_approval, restore_approval,
 };
@@ -52,12 +55,21 @@ pub enum UndoPlan {
         files_present: bool,
         from_store: bool,
     },
+    /// Servisin hangi başlangıç türüne döneceği. Uygulanırken yönetici onayı istenir.
+    Service {
+        entry_id: usize,
+        display_name: String,
+        name: String,
+        current: StartType,
+        restore: StartType,
+    },
 }
 
 /// Geri alınabilecek kayıt türleri.
 enum Target<'a> {
     Startup(&'a StartupChangeRecord),
     App(&'a AppRemovedRecord),
+    Service(&'a ServiceStartTypeRecord),
 }
 
 /// Bir kaydın, sisteme bakmadan, kurallara göre geri alınabilir olup olmadığı.
@@ -91,6 +103,16 @@ pub fn plan(journal: &ChangeJournal, id: usize) -> AppResult<UndoPlan> {
                 from_store: plan.from_store,
             })
         }
+        Target::Service(record) => {
+            let plan = plan_service_restore(record)?;
+            Ok(UndoPlan::Service {
+                entry_id: id,
+                display_name: plan.display_name,
+                name: record.name.clone(),
+                current: plan.current,
+                restore: plan.restore,
+            })
+        }
     }
 }
 
@@ -105,6 +127,7 @@ pub fn apply(journal: &ChangeJournal, id: usize) -> AppResult<()> {
             restore_approval(reversal.location, &reversal.value_name, restore.as_deref())
         }
         Target::App(record) => restore_app(journal, id, record),
+        Target::Service(record) => restore_service(journal, id, record),
     }
 }
 
@@ -146,6 +169,7 @@ fn undoable_record(entries: &[StoredEntry], id: usize) -> AppResult<Target<'_>> 
     let target = match &entry.change {
         JournalChange::StartupSetEnabled(record) => Target::Startup(record),
         JournalChange::AppRemoved(record) => Target::App(record),
+        JournalChange::ServiceStartTypeChanged(record) => Target::Service(record),
         _ => return Err(AppError::NotUndoable),
     };
     if entry.undo_of.is_some() {
@@ -195,6 +219,21 @@ fn undoable_record(entries: &[StoredEntry], id: usize) -> AppResult<Target<'_>> 
                 }
             }
         }
+        Target::Service(record) => {
+            if !was_applied(entries, id) {
+                return Err(AppError::NotUndoable);
+            }
+            let superseded = later.any(|(later_id, later)| {
+                later.undo_of.is_none()
+                    && !is_undone(entries, later_id)
+                    && matches!(&later.change, JournalChange::ServiceStartTypeChanged(other)
+                        if other.name.eq_ignore_ascii_case(&record.name))
+                    && was_applied(entries, later_id)
+            });
+            if superseded {
+                return Err(AppError::Superseded);
+            }
+        }
     }
     Ok(target)
 }
@@ -206,10 +245,22 @@ fn find(entries: &[StoredEntry], id: usize) -> Option<&JournalEntry> {
         .and_then(|stored| stored.entry.as_ref())
 }
 
+/// Servis değişikliği gerçekten yapıldı mı? Yapılamadıysa (UAC reddi, hata) sonrasında onu
+/// gösteren bir `services.startTypeChangeFailed` kaydı vardır.
+pub fn was_applied(entries: &[StoredEntry], id: usize) -> bool {
+    !entries
+        .iter()
+        .filter_map(|stored| stored.entry.as_ref())
+        .any(|entry| {
+            matches!(&entry.change, JournalChange::ServiceChangeFailed(failed)
+                if failed.change_id == id)
+        })
+}
+
 /// Kaydı geri alan ve kendisi de geri alınmamış (örn. başarısız olmamış) bir kayıt var mı?
 /// Geri alma kayıtları her zaman daha sonra yazıldığı için sadece sonraki kayıtlara bakılır;
 /// bu, bozuk bir dosyada sonsuz döngüyü de önler.
-fn is_undone(entries: &[StoredEntry], id: usize) -> bool {
+pub fn is_undone(entries: &[StoredEntry], id: usize) -> bool {
     entries
         .iter()
         .filter(|stored| stored.id > id)
@@ -226,6 +277,9 @@ mod tests {
     };
     use crate::error::AppError;
     use crate::journal::{JournalChange, JournalEntry, StoredEntry};
+    use crate::services::{
+        ServiceChangeFailedRecord, ServiceChangeOutcome, ServiceStartTypeRecord, StartType,
+    };
     use crate::startup::{StartupChangeRecord, StartupLocation};
 
     fn toggle(id: usize, name: &str, undo_of: Option<usize>) -> StoredEntry {
@@ -406,5 +460,66 @@ mod tests {
         assert!(matches!(reason(&entries, 0), Some(AppError::NotUndoable)));
         assert!(matches!(reason(&entries, 1), Some(AppError::NotFound)));
         assert!(matches!(reason(&entries, 9), Some(AppError::NotFound)));
+    }
+
+    fn service(id: usize, name: &str, undo_of: Option<usize>) -> StoredEntry {
+        stored(
+            id,
+            JournalChange::ServiceStartTypeChanged(ServiceStartTypeRecord {
+                name: name.into(),
+                display_name: name.into(),
+                before: StartType::Automatic,
+                after: StartType::Manual,
+            }),
+            undo_of,
+        )
+    }
+
+    fn service_failed(id: usize, change_id: usize, undo_of: Option<usize>) -> StoredEntry {
+        stored(
+            id,
+            JournalChange::ServiceChangeFailed(ServiceChangeFailedRecord {
+                change_id,
+                name: "A".into(),
+                display_name: "A".into(),
+                outcome: ServiceChangeOutcome::Declined,
+                message: None,
+            }),
+            undo_of,
+        )
+    }
+
+    #[test]
+    fn service_change_is_undoable_once_and_in_order() {
+        let entries = [service(0, "A", None), service(1, "a", None)];
+        assert!(matches!(reason(&entries, 0), Some(AppError::Superseded)));
+        assert!(reason(&entries, 1).is_none());
+
+        let entries = [service(0, "A", None), service(1, "A", Some(0))];
+        assert!(matches!(reason(&entries, 0), Some(AppError::AlreadyUndone)));
+        assert!(matches!(reason(&entries, 1), Some(AppError::NotUndoable)));
+    }
+
+    #[test]
+    fn service_change_that_never_happened_is_not_undoable() {
+        // 1: aynı servis için ikinci deneme, UAC reddedildi -> 0 hâlâ geri alınabilir.
+        let entries = [
+            service(0, "A", None),
+            service(1, "A", None),
+            service_failed(2, 1, None),
+        ];
+        assert!(reason(&entries, 0).is_none());
+        assert!(matches!(reason(&entries, 1), Some(AppError::NotUndoable)));
+        assert!(matches!(reason(&entries, 2), Some(AppError::NotUndoable)));
+    }
+
+    #[test]
+    fn declined_service_undo_can_be_tried_again() {
+        let entries = [
+            service(0, "A", None),
+            service(1, "A", Some(0)),
+            service_failed(2, 1, Some(1)),
+        ];
+        assert!(reason(&entries, 0).is_none());
     }
 }

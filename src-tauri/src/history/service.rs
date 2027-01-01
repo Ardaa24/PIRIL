@@ -9,23 +9,32 @@ pub fn list(journal: &ChangeJournal) -> AppResult<Vec<HistoryEntry>> {
 }
 
 fn build(stored: Vec<StoredEntry>) -> Vec<HistoryEntry> {
-    let undoable: Vec<bool> = stored
+    let flags: Vec<(bool, bool)> = stored
         .iter()
-        .map(|entry| undo::is_undoable(&stored, entry.id))
+        .map(|entry| {
+            (
+                undo::is_undoable(&stored, entry.id),
+                !undo::was_applied(&stored, entry.id),
+            )
+        })
+        .collect();
+    // Başarısız olan (kendisi de geri alınmış sayılan) bir geri alma denemesi, asıl kaydı
+    // "geri alındı" göstermez.
+    let links: Vec<(usize, usize)> = stored
+        .iter()
+        .filter_map(|stored| Some((stored.entry.as_ref()?.undo_of?, stored.id)))
+        .filter(|(_, by)| !undo::is_undone(&stored, *by))
         .collect();
     let mut entries: Vec<HistoryEntry> = stored
         .into_iter()
-        .zip(undoable)
-        .map(|(entry, undoable)| HistoryEntry {
+        .zip(flags)
+        .map(|(entry, (undoable, not_applied))| HistoryEntry {
             undoable,
+            not_applied,
             ..to_history(entry)
         })
         .collect();
 
-    let links: Vec<(usize, usize)> = entries
-        .iter()
-        .filter_map(|entry| entry.undo_of.map(|undone| (undone, entry.id)))
-        .collect();
     for (undone, by) in links {
         if let Some(target) = entries.iter_mut().find(|entry| entry.id == undone) {
             target.undone_by = Some(by);
@@ -45,6 +54,7 @@ fn to_history(stored: StoredEntry) -> HistoryEntry {
             undo_of: None,
             undone_by: None,
             undoable: false,
+            not_applied: false,
         };
     };
 
@@ -55,6 +65,7 @@ fn to_history(stored: StoredEntry) -> HistoryEntry {
         undo_of: entry.undo_of,
         undone_by: None,
         undoable: false,
+        not_applied: false,
     }
 }
 
@@ -94,6 +105,16 @@ fn to_event(change: &JournalChange) -> HistoryEvent {
             display_name: record.display_name.clone(),
             message: record.message.clone(),
         },
+        JournalChange::ServiceStartTypeChanged(record) => HistoryEvent::ServiceStartTypeChanged {
+            display_name: record.display_name.clone(),
+            before: record.before,
+            after: record.after,
+        },
+        JournalChange::ServiceChangeFailed(record) => HistoryEvent::ServiceChangeFailed {
+            display_name: record.display_name.clone(),
+            outcome: record.outcome,
+            message: record.message.clone(),
+        },
         JournalChange::Unknown => HistoryEvent::Unknown,
     }
 }
@@ -122,6 +143,9 @@ mod tests {
     use super::build;
     use crate::history::model::HistoryEvent;
     use crate::journal::{JournalChange, JournalEntry, StoredEntry};
+    use crate::services::{
+        ServiceChangeFailedRecord, ServiceChangeOutcome, ServiceStartTypeRecord, StartType,
+    };
     use crate::startup::{StartupChangeRecord, StartupLocation};
 
     fn toggle(id: usize, after_hex: &str, undo_of: Option<usize>) -> StoredEntry {
@@ -169,5 +193,43 @@ mod tests {
                 enabled: false,
             }
         );
+    }
+
+    #[test]
+    fn declined_service_undo_is_marked_and_does_not_hide_the_original() {
+        let entry = |id, change, undo_of| StoredEntry {
+            id,
+            entry: Some(JournalEntry {
+                timestamp_ms: 0,
+                change,
+                undo_of,
+            }),
+        };
+        let changed = || {
+            JournalChange::ServiceStartTypeChanged(ServiceStartTypeRecord {
+                name: "A".into(),
+                display_name: "A".into(),
+                before: StartType::Automatic,
+                after: StartType::Manual,
+            })
+        };
+        let failed = JournalChange::ServiceChangeFailed(ServiceChangeFailedRecord {
+            change_id: 1,
+            name: "A".into(),
+            display_name: "A".into(),
+            outcome: ServiceChangeOutcome::Declined,
+            message: None,
+        });
+
+        // En yenisi üstte: [2: başarısız, 1: geri alma denemesi, 0: asıl değişiklik].
+        let entries = build(vec![
+            entry(0, changed(), None),
+            entry(1, changed(), Some(0)),
+            entry(2, failed, Some(1)),
+        ]);
+        assert!(entries[2].undoable);
+        assert_eq!(entries[2].undone_by, None);
+        assert!(!entries[2].not_applied);
+        assert!(entries[1].not_applied);
     }
 }

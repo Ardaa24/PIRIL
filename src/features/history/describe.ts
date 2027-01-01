@@ -1,6 +1,7 @@
 import { formatBytes, formatCount } from "../../core/format";
 import { OUTCOME_TEXT } from "../apps/types";
 import { TARGET_TEXT } from "../cleanup/types";
+import { SERVICE_OUTCOME_TEXT, START_TYPE_TEXT } from "../services/types";
 import { LOCATION_LABELS } from "../startup/types";
 import type { HistoryEntry } from "./types";
 
@@ -56,6 +57,21 @@ export function describeEntry(entry: HistoryEntry): EntryText {
       return {
         title: `“${entry.displayName}” geri getirilemedi`,
         detail: entry.message,
+      };
+    case "serviceStartTypeChanged":
+      return {
+        title: `“${entry.displayName}” servisi: ${START_TYPE_TEXT[entry.before]} → ${START_TYPE_TEXT[entry.after]}`,
+        detail:
+          (entry.undoOf !== null ? "Önceki bir değişikliğin geri alınması · " : "") +
+          "Başlangıç türü · Yeniden başlatınca etkili olur",
+      };
+    case "serviceChangeFailed":
+      return {
+        title:
+          entry.outcome === "unverified"
+            ? `“${entry.displayName}” servisinin sonucu doğrulanamadı`
+            : `“${entry.displayName}” servisi değiştirilemedi`,
+        detail: SERVICE_OUTCOME_TEXT[entry.outcome] + (entry.message ? ` · ${entry.message}` : ""),
       };
     case "unknown":
       return {

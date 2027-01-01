@@ -53,6 +53,18 @@ pub enum AppError {
     #[error("Yönetici olarak çalışan işlem zamanında bitmedi.")]
     ElevatedTimeout,
 
+    #[error("Tek seferde çok fazla servis seçildi; daha az servisle yeniden dene.")]
+    TooManyServices,
+
+    #[error("Yönetici onayı verilmedi; hiçbir şey değişmedi.")]
+    ElevationDeclined,
+
+    #[error("Bu servis artık bilgisayarda yok; geri alınacak bir şey kalmamış.")]
+    ServiceMissing,
+
+    #[error("İşlem başlatıldı ama sonucu doğrulanamadı. Listeyi yenileyip kontrol et.")]
+    Unverified,
+
     #[error("Arka plan görevi tamamlanamadı")]
     BackgroundTask,
 
