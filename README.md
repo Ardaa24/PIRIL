@@ -36,7 +36,7 @@ Sisteminizi değiştiren her işlem (başlangıç öğesini kapatmak, uygulama k
 | Boşta CPU (pencere küçültülmüş) | ~%0 | Pırıl süreci %0; WebView2 dahil toplam ~%0,1 |
 | İzleme ekranı açıkken CPU | düşük | toplam ~%0,6 (Pırıl süreci %0,07) |
 | RAM | mümkün olduğunca düşük | Pırıl süreci ~12 MB; WebView2 dahil toplam ~190 MB özel bellek |
-| Uygulama dosyası | küçük | 3,8 MB (kurulum paketi 3,4 MB) |
+| Uygulama dosyası | küçük | 3,8 MB (kurulum paketi ~3,3 MB) |
 
 Ölçüm: Windows 11, 12 çekirdekli dizüstü, release derlemesi; açılış 10 denemenin ortancası, CPU 10 saniyelik ölçüm. Soğuk açılış Adım 3'te ölçüldü. RAM'in büyük kısmı Windows'un ortak WebView2 bileşenine aittir (çoğu ekran kartı süreci).
 

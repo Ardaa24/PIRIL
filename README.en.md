@@ -36,7 +36,7 @@ Every operation that changes your system (disabling a startup item, uninstalling
 | Idle CPU (window minimized) | ~0% | Pırıl process 0%; ~0.1% in total including WebView2 |
 | CPU with the monitor screen open | low | ~0.6% in total (Pırıl process 0.07%) |
 | RAM | as low as possible | Pırıl process ~12 MB; ~190 MB private memory including WebView2 |
-| App binary | small | 3.8 MB (installer 3.4 MB) |
+| App binary | small | 3.8 MB (installer ~3.3 MB) |
 
 Measured on Windows 11, a 12-core laptop, release build; startup is the median of 10 launches, CPU is a 10-second sample. The cold start was measured in step 3. Most of the RAM belongs to Windows' shared WebView2 component (mainly its GPU process).
 
