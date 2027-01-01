@@ -30,16 +30,18 @@ Every operation that changes your system (disabling a startup item, uninstalling
 
 ## Performance goals
 
-| Metric | Goal | Measured (v0.1.0, step 3) |
+| Metric | Goal | Measured (v0.1.0) |
 |---|---|---|
-| Startup (until the window is visible) | < 1 s | first cold start ~0.75 s, later starts 30–250 ms |
+| Startup (until the window is visible) | < 1 s | first cold start ~0.75 s, later starts ~0.35 s |
 | Idle RAM | as low as possible | Pırıl process ~5 MB; ~170 MB private memory including WebView2 |
 | Idle CPU | ~0% | ~0% (0.03% over 10 s) |
-| App binary | small | 4.3 MB |
+| App binary | small | 3.8 MB (installer 3.3 MB) |
 | With the monitor screen open | low | 0.2–1% total CPU; Pırıl process ~12 MB |
 | With the window minimized | ~0% | Pırıl process 0 ms CPU (monitoring fully stops) |
 
 Measured on Windows 11, a 12-core laptop, release build, 3 runs. Most of the RAM belongs to Windows' shared WebView2 component (mainly its GPU process).
+
+Release builds use `opt-level = "s"`. Compared with `3`, the binary is about 27% smaller (5.1 → 3.8 MB); startup time over 12 launches each was the same (median 353 and 352 ms), and the Pırıl process showed no difference in CPU or memory use.
 
 System data is collected every 2 seconds, only while the relevant screen is open. When the window is minimized, WebView2 is told it is not visible; monitoring and rendering stop.
 
@@ -77,6 +79,8 @@ npm run tauri dev
 ```bash
 npm run tauri build
 ```
+
+The installer is written to `src-tauri/target/release/bundle/nsis/`. The version number lives only in `src-tauri/Cargo.toml`.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute and [SECURITY.md](SECURITY.md) to report a vulnerability.
 
