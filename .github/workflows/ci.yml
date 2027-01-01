@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      # Adım dalları, pull request açılmadan önce de denetlensin.
+      - "adim-*"
+
+# İş akışı depoyu yalnızca okuyabilir.
+permissions:
+  contents: read
+
+# Aynı dala yeni gönderim gelirse eskisinin denetimi yarıda kesilir.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Denetim
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      # Eylemler etikete değil commit SHA'sına sabitlenir: etiket sonradan değiştirilebilir, SHA değişmez.
+      - name: Kodu al
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Node.js kur
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Ön yüz bağımlılıklarını kur
+        run: npm ci
+
+      # Rust denetimlerinden önce gelir: Tauri derlenirken dist klasörünü arar.
+      - name: Tür denetimi ve ön yüz derlemesi
+        run: npm run build
