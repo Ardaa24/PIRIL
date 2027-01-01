@@ -11,6 +11,7 @@ mod journal;
 mod monitor;
 mod restore_point;
 mod services;
+mod shell;
 mod startup;
 mod window_background;
 mod window_theme;

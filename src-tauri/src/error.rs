@@ -50,6 +50,9 @@ pub enum AppError {
     #[error("Windows işlemi başarısız: {0}")]
     System(String),
 
+    #[error("Windows bu bağlantıyı ya da dosyayı açamadı.")]
+    OpenFailed,
+
     #[error("Yönetici olarak çalışan işlem zamanında bitmedi.")]
     ElevatedTimeout,
 
