@@ -32,7 +32,11 @@ export const SECTIONS: readonly Section[] = [
     label: "Uygulamalar",
     view: defineAsyncComponent(() => import("../features/apps/AppsView.vue")),
   },
-  { id: "services", label: "Servisler" },
+  {
+    id: "services",
+    label: "Servisler",
+    view: defineAsyncComponent(() => import("../features/services/ServicesView.vue")),
+  },
   {
     id: "history",
     label: "Geçmiş",
