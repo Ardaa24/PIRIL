@@ -3,6 +3,7 @@
 
 const RESTORE_POINT: &str = "--restore-point";
 const CHANGE_SERVICES: &str = "--change-services";
+const RESTORE_SERVICES: &str = "--restore-services";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Task {
@@ -11,6 +12,8 @@ pub enum Task {
     /// Servislerin başlangıç türünü değiştir. Öğeler `services::request` ile kodlanmıştır;
     /// içerikleri burada değil, servis modülünde doğrulanır.
     ChangeServices(Vec<String>),
+    /// Servisleri, Pırıl'ın değiştirmesinden önceki başlangıç türüne döndür.
+    RestoreServices(Vec<String>),
 }
 
 impl Task {
@@ -19,6 +22,7 @@ impl Task {
         match self {
             Self::CreateRestorePoint => RESTORE_POINT.to_owned(),
             Self::ChangeServices(items) => format!("{CHANGE_SERVICES} {}", items.join(" ")),
+            Self::RestoreServices(items) => format!("{RESTORE_SERVICES} {}", items.join(" ")),
         }
     }
 
@@ -30,6 +34,9 @@ impl Task {
             // hâlde Pırıl'ın penceresi yönetici olarak açılırdı.
             [first, items @ ..] if first == CHANGE_SERVICES => {
                 Some(Self::ChangeServices(items.to_vec()))
+            }
+            [first, items @ ..] if first == RESTORE_SERVICES => {
+                Some(Self::RestoreServices(items.to_vec()))
             }
             _ => None,
         }
@@ -50,6 +57,8 @@ mod tests {
             Task::CreateRestorePoint,
             Task::ChangeServices(vec!["DiagTrack:a:m".into(), "MapsBroker:d:m".into()]),
             Task::ChangeServices(Vec::new()),
+            Task::RestoreServices(vec!["DiagTrack:m:a".into()]),
+            Task::RestoreServices(Vec::new()),
         ] {
             assert_eq!(Task::parse(&args(&task.arguments())), Some(task));
         }
