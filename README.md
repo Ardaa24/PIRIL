@@ -1,5 +1,7 @@
 # Pırıl
 
+[![CI](https://github.com/Ardaa24/PIRIL/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ardaa24/PIRIL/actions/workflows/ci.yml)
+
 **Türkçe** · [English](README.en.md)
 
 Pırıl, Windows 10/11 için açık kaynak, hafif ve şeffaf bir performans aracıdır. Bilgisayarınızda neyin kaynak tükettiğini gösterir; başlangıç uygulamalarını, geçici dosyaları, hazır gelen uygulamaları ve servisleri **ne yapacağını önceden göstererek** ve **geri alınabilir şekilde** düzenlemenize yardım eder.

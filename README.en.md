@@ -1,5 +1,7 @@
 # Pırıl
 
+[![CI](https://github.com/Ardaa24/PIRIL/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ardaa24/PIRIL/actions/workflows/ci.yml)
+
 [Türkçe](README.md) · **English**
 
 Pırıl is an open source, lightweight and transparent performance tool for Windows 10/11. It shows what is using your computer's resources and helps you tidy up startup apps, temporary files, preinstalled apps and services, **always showing what it will do first** and **keeping every change reversible**.
