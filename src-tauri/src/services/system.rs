@@ -1,4 +1,5 @@
-//! Servis Denetim Yöneticisi'nden (SCM) salt okunur bilgi alma.
+//! Servis Denetim Yöneticisi (SCM): servisleri salt okunur okuma ve (yalnızca yönetici
+//! kopyasında çalışan) başlangıç türü değiştirme.
 //!
 //! `unsafe`: Bu fonksiyonlar Windows'un C arayüzünü çağırır. Rust derleyicisi orada bellek
 //! güvenliğini denetleyemez; bu yüzden çağrılar `unsafe` blokta, küçük ve tek yerde tutulur.
@@ -10,17 +11,18 @@ use windows::Win32::Storage::FileSystem::{
     FILE_VER_GET_NEUTRAL, GetFileVersionInfoExW, GetFileVersionInfoSizeExW, VerQueryValueW,
 };
 use windows::Win32::System::Services::{
-    CloseServiceHandle, ENUM_SERVICE_STATUS_PROCESSW, ENUM_SERVICE_TYPE, EnumServicesStatusExW,
-    OpenSCManagerW, OpenServiceW, QUERY_SERVICE_CONFIGW, QueryServiceConfig2W, QueryServiceConfigW,
-    SC_ENUM_PROCESS_INFO, SC_HANDLE, SC_MANAGER_CONNECT, SC_MANAGER_ENUMERATE_SERVICE,
-    SERVICE_CONFIG, SERVICE_CONFIG_DELAYED_AUTO_START_INFO, SERVICE_CONFIG_DESCRIPTION,
-    SERVICE_DELAYED_AUTO_START_INFO, SERVICE_DESCRIPTIONW, SERVICE_QUERY_CONFIG, SERVICE_STATE_ALL,
-    SERVICE_WIN32,
+    ChangeServiceConfig2W, ChangeServiceConfigW, CloseServiceHandle, ENUM_SERVICE_STATUS_PROCESSW,
+    ENUM_SERVICE_TYPE, EnumServicesStatusExW, OpenSCManagerW, OpenServiceW, QUERY_SERVICE_CONFIGW,
+    QueryServiceConfig2W, QueryServiceConfigW, SC_ENUM_PROCESS_INFO, SC_HANDLE, SC_MANAGER_CONNECT,
+    SC_MANAGER_ENUMERATE_SERVICE, SERVICE_CHANGE_CONFIG, SERVICE_CONFIG,
+    SERVICE_CONFIG_DELAYED_AUTO_START_INFO, SERVICE_CONFIG_DESCRIPTION,
+    SERVICE_DELAYED_AUTO_START_INFO, SERVICE_DESCRIPTIONW, SERVICE_ERROR, SERVICE_NO_CHANGE,
+    SERVICE_QUERY_CONFIG, SERVICE_START_TYPE, SERVICE_STATE_ALL, SERVICE_WIN32,
 };
 use windows::core::{HSTRING, PCWSTR, PWSTR};
 
 use super::image_path;
-use super::model::{RawService, USER_SERVICE};
+use super::model::{RawService, StartType, USER_SERVICE};
 use crate::error::{AppError, AppResult};
 
 /// Servis ya da SCM tanıtıcısı; kapsam bitince kapanır, erken dönüşlerde de sızmaz.
@@ -87,7 +89,7 @@ struct Listed {
 }
 
 /// Servisin yapılandırması: başlangıç türü, gecikme bayrağı, komut satırı, açıklama.
-pub struct Config {
+struct Config {
     pub start_type: u32,
     pub delayed: bool,
     pub command_line: Option<String>,
@@ -165,9 +167,8 @@ fn enumerate(manager: &ScHandle) -> AppResult<Vec<Listed>> {
     }
 }
 
-/// Bir servisin yapılandırmasını okur. #20'deki yönetici kopyası da işlem anında
-/// doğrulama için bunu kullanır.
-pub fn read_config(manager: &ScHandle, name: &str) -> AppResult<Config> {
+/// Bir servisin yapılandırmasını okur.
+fn read_config(manager: &ScHandle, name: &str) -> AppResult<Config> {
     let service = manager.service(name, SERVICE_QUERY_CONFIG)?;
 
     let buffer = query(|bytes, needed| unsafe {
@@ -226,6 +227,60 @@ fn query(
         }
     }
     Err(AppError::System("Servis bilgisi okunamadı".to_owned()))
+}
+
+/// Servisin başlangıç türünü değiştirir; yönetici izni ister. Servisin başka hiçbir ayarına
+/// (komut satırı, hesap, bağımlılıklar) ve çalışma durumuna dokunmaz.
+pub fn set_start_type(name: &str, from: StartType, to: StartType) -> AppResult<()> {
+    let manager = ScHandle::manager(SC_MANAGER_CONNECT)?;
+    let service = manager.service(name, SERVICE_CHANGE_CONFIG)?;
+
+    write_start_type(&service, to)?;
+    if let Err(error) = write_delayed(&service, to) {
+        // Yarım kalmasın: gecikme bayrağı yazılamadıysa eski türe dön.
+        let _ = write_start_type(&service, from);
+        return Err(error);
+    }
+    Ok(())
+}
+
+fn write_start_type(service: &ScHandle, start_type: StartType) -> AppResult<()> {
+    unsafe {
+        ChangeServiceConfigW(
+            service.0,
+            ENUM_SERVICE_TYPE(SERVICE_NO_CHANGE),
+            SERVICE_START_TYPE(start_type.raw()),
+            SERVICE_ERROR(SERVICE_NO_CHANGE),
+            PCWSTR::null(),
+            PCWSTR::null(),
+            None,
+            PCWSTR::null(),
+            PCWSTR::null(),
+            PCWSTR::null(),
+            PCWSTR::null(),
+        )
+    }
+    .map_err(system_error)
+}
+
+/// Gecikme bayrağı yalnızca otomatik türlerde anlamlıdır; diğerlerinde dokunulmaz.
+fn write_delayed(service: &ScHandle, start_type: StartType) -> AppResult<()> {
+    let delayed = match start_type {
+        StartType::Automatic => false,
+        StartType::DelayedAutomatic => true,
+        StartType::Manual | StartType::Disabled => return Ok(()),
+    };
+    let info = SERVICE_DELAYED_AUTO_START_INFO {
+        fDelayedAutostart: delayed.into(),
+    };
+    unsafe {
+        ChangeServiceConfig2W(
+            service.0,
+            SERVICE_CONFIG_DELAYED_AUTO_START_INFO,
+            Some((&raw const info).cast()),
+        )
+    }
+    .map_err(system_error)
 }
 
 /// Servis exe'lerinin şirket adları. Pek çok servis aynı exe'yi (svchost.exe) paylaştığı
