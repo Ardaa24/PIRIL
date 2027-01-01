@@ -27,7 +27,8 @@ pub fn run_elevated_task() -> Option<u32> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match elevation::Task::parse(&args)? {
         elevation::Task::CreateRestorePoint => Some(restore_point::run_elevated_task()),
-        elevation::Task::ChangeServices(items) => Some(services::run_elevated_task(&items)),
+        elevation::Task::ChangeServices(items) => Some(services::run_change_task(&items)),
+        elevation::Task::RestoreServices(items) => Some(services::run_restore_task(&items)),
     }
 }
 
