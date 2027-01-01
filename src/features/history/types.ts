@@ -1,6 +1,7 @@
 /** Rust tarafındaki `history::model` yapılarının TypeScript karşılıkları. */
 import type { RemovalOutcome } from "../apps/types";
 import type { CleanupTarget } from "../cleanup/types";
+import type { ServiceChangeOutcome, StartType } from "../services/types";
 import type { StartupLocation } from "../startup/types";
 
 export type HistoryEvent =
@@ -23,6 +24,18 @@ export type HistoryEvent =
     }
   | { kind: "appRestored"; displayName: string }
   | { kind: "appRestoreFailed"; displayName: string; message: string }
+  | {
+      kind: "serviceStartTypeChanged";
+      displayName: string;
+      before: StartType;
+      after: StartType;
+    }
+  | {
+      kind: "serviceChangeFailed";
+      displayName: string;
+      outcome: ServiceChangeOutcome;
+      message: string | null;
+    }
   | { kind: "unknown" }
   | { kind: "unreadable" };
 
@@ -32,9 +45,11 @@ export type HistoryEntry = HistoryEvent & {
   undoOf: number | null;
   undoneBy: number | null;
   undoable: boolean;
+  /** Kayıt önceden yazıldı ama değişiklik gerçekleşmedi (UAC reddi, hata). */
+  notApplied: boolean;
 };
 
-/** Geri Al için kuru çalıştırma sonucu: başlangıç değişikliği ya da uygulama geri getirme. */
+/** Geri Al için kuru çalıştırma sonucu: başlangıç, uygulama ya da servis. */
 export type UndoPlan =
   | {
       kind: "startup";
@@ -56,4 +71,12 @@ export type UndoPlan =
       /** `false`: dosyalar bilgisayarda yok; sadece Store'dan kurulabilir. */
       filesPresent: boolean;
       fromStore: boolean;
+    }
+  | {
+      kind: "service";
+      entryId: number;
+      displayName: string;
+      name: string;
+      current: StartType;
+      restore: StartType;
     };

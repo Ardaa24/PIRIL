@@ -10,13 +10,22 @@ const text = computed(() => describeEntry(props.entry));
 const permanent = computed(() => props.entry.kind === "cleanupFinished");
 /** Gerçekleşmemiş işlemler: geri alınacak bir şey yok. */
 const failed = computed(
-  () => props.entry.kind === "appRemovalFailed" || props.entry.kind === "appRestoreFailed",
+  () =>
+    props.entry.kind === "appRemovalFailed" ||
+    props.entry.kind === "appRestoreFailed" ||
+    (props.entry.kind === "serviceChangeFailed" && props.entry.outcome !== "unverified"),
 );
-const undone = computed(() => props.entry.undoneBy !== null);
+const undone = computed(() => props.entry.undoneBy !== null && !props.entry.notApplied);
 </script>
 
 <template>
-  <li class="row" :class="{ 'row--undone': undone, 'row--muted': entry.kind === 'unreadable' }">
+  <li
+    class="row"
+    :class="{
+      'row--undone': undone || entry.notApplied,
+      'row--muted': entry.kind === 'unreadable',
+    }"
+  >
     <span class="row__marker" :class="`row__marker--${entry.kind}`" aria-hidden="true"></span>
     <div class="row__main">
       <p class="row__title">{{ text.title }}</p>
@@ -26,7 +35,8 @@ const undone = computed(() => props.entry.undoneBy !== null);
       <time v-if="entry.timestampMs !== null" class="row__time num">
         {{ formatDateTime(entry.timestampMs) }}
       </time>
-      <span v-if="undone" class="chip">Geri alındı</span>
+      <span v-if="entry.notApplied" class="chip chip--quiet">Uygulanmadı</span>
+      <span v-else-if="undone" class="chip">Geri alındı</span>
       <span v-else-if="permanent" class="chip chip--quiet">Geri alınamaz</span>
       <span v-else-if="failed" class="chip chip--quiet">Değişiklik olmadı</span>
       <slot name="action" />
@@ -69,12 +79,14 @@ const undone = computed(() => props.entry.undoneBy !== null);
 }
 
 .row__marker--appRemoved,
-.row__marker--appRestored {
+.row__marker--appRestored,
+.row__marker--serviceStartTypeChanged {
   background: var(--color-accent);
 }
 
 .row__marker--appRemovalFailed,
-.row__marker--appRestoreFailed {
+.row__marker--appRestoreFailed,
+.row__marker--serviceChangeFailed {
   background: var(--color-danger);
 }
 
