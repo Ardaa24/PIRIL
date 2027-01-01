@@ -18,6 +18,7 @@ const APP_COMMANDS: &[&str] = &[
     "list_services",
     "preview_service_changes",
     "apply_service_changes",
+    "set_window_theme",
 ];
 
 fn main() {

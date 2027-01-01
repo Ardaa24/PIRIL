@@ -20,6 +20,7 @@
     "allow-open-store-page",
     "allow-list-services",
     "allow-preview-service-changes",
-    "allow-apply-service-changes"
+    "allow-apply-service-changes",
+    "allow-set-window-theme"
   ]
 }

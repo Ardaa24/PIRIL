@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import { readonly, ref } from "vue";
 
 /** Kullanıcının tema tercihi. "system", Windows temasını izler. */
@@ -29,12 +30,26 @@ function applyToDocument(preference: ThemePreference): void {
   }
 }
 
+/**
+ * Başlık çubuğunu Windows çizer, CSS ona ulaşamaz; tercihi Rust tarafı iletir.
+ * Başarısız olursa yalnızca çubuğun rengi eski kalır, arayüz etkilenmez.
+ */
+function applyToTitleBar(preference: ThemePreference): void {
+  const theme = preference === "system" ? null : preference;
+  invoke<void>("set_window_theme", { theme }).catch(() => undefined);
+}
+
+function apply(preference: ThemePreference): void {
+  applyToDocument(preference);
+  applyToTitleBar(preference);
+}
+
 // Modül düzeyinde tek bir durum: tüm bileşenler aynı tercihi paylaşır.
 const preference = ref<ThemePreference>(readStoredPreference());
 
-/** Kayıtlı tercihi uygulamanın ilk açılışında belgeye yansıtır. */
+/** Kayıtlı tercihi uygulamanın ilk açılışında belgeye ve başlık çubuğuna yansıtır. */
 export function initTheme(): void {
-  applyToDocument(preference.value);
+  apply(preference.value);
 }
 
 /**
@@ -45,7 +60,7 @@ export function initTheme(): void {
 export function useTheme() {
   function setPreference(next: ThemePreference): void {
     preference.value = next;
-    applyToDocument(next);
+    apply(next);
     try {
       localStorage.setItem(STORAGE_KEY, next);
     } catch {

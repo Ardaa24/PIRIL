@@ -13,6 +13,7 @@ mod restore_point;
 mod services;
 mod startup;
 mod window_background;
+mod window_theme;
 mod window_visibility;
 
 use std::sync::Arc;
@@ -46,7 +47,10 @@ pub fn run() {
             Ok(())
         })
         .on_page_load(window_background::show_when_loaded)
-        .on_window_event(window_visibility::handle_window_event)
+        .on_window_event(|window, event| {
+            window_visibility::handle_window_event(window, event);
+            window_theme::handle_window_event(window, event);
+        })
         .invoke_handler(tauri::generate_handler![
             monitor::commands::system_snapshot,
             startup::commands::list_startup_items,
@@ -65,6 +69,7 @@ pub fn run() {
             services::commands::list_services,
             services::commands::preview_service_changes,
             services::commands::apply_service_changes,
+            window_theme::set_window_theme,
         ])
         .run(tauri::generate_context!())
         .expect("Pırıl başlatılamadı");
