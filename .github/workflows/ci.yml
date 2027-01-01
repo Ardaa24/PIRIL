@@ -22,6 +22,10 @@ jobs:
     name: Denetim
     runs-on: windows-latest
     timeout-minutes: 30
+    env:
+      # Artımlı derleme ve hata ayıklama bilgisi CI'da işe yaramaz, önbelleği büyütür.
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
     steps:
       # Eylemler etikete değil commit SHA'sına sabitlenir: etiket sonradan değiştirilebilir, SHA değişmez.
       - name: Kodu al
@@ -33,6 +37,7 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+          cache: npm
 
       - name: Ön yüz bağımlılıklarını kur
         run: npm ci
@@ -44,6 +49,22 @@ jobs:
       # Çalıştırıcıda rustup hazır gelir; ayrı bir üçüncü taraf eylem gerekmez.
       - name: Rust araçlarını kur
         run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+
+      - name: Rust sürümünü öğren
+        id: rust
+        shell: bash
+        run: echo "release=$(rustc +stable --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+
+      - name: Rust önbelleği
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            src-tauri/target
+          key: cargo-${{ runner.os }}-${{ steps.rust.outputs.release }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: |
+            cargo-${{ runner.os }}-${{ steps.rust.outputs.release }}-
 
       - name: Rust biçim denetimi
         working-directory: src-tauri
