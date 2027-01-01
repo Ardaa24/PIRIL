@@ -18,7 +18,7 @@ This is enforced in code, not just promised: the UI's Content Security Policy (C
 
 ## Safety principles
 
-Every operation that changes your system (disabling a startup item, uninstalling an app, stopping a service) follows these rules:
+Every operation that changes your system (disabling a startup item, uninstalling an app, changing how a service starts) follows these rules:
 
 1. **Dry run first:** Pırıl first shows what would happen, without changing anything.
 2. **Confirmation screen:** Nothing happens until you have seen exactly what will change and approved it.
@@ -51,7 +51,7 @@ System data is collected every 2 seconds, only while the relevant screen is open
 - [x] Temporary file cleanup
 - [x] Change log, Undo and restore point infrastructure
 - [x] Removing preinstalled apps (with a protected list)
-- [ ] Service manager
+- [x] Service manager
 - [ ] Release builds and automated publishing
 
 ## Development
