@@ -1,9 +1,9 @@
-//! Geri Al: Kayıttaki bir başlangıç, servis ya da yalınlaştırma değişikliğini geri döndürür ya da
-//! kaldırılan bir hazır uygulamayı geri getirir.
+//! Geri Al: Kayıttaki bir başlangıç, servis, yalınlaştırma ya da performans değişikliğini geri
+//! döndürür ya da kaldırılan bir hazır uygulamayı geri getirir.
 //!
 //! Kurallar (sıra önemli, ilk uyan neden gösterilir):
-//! 1. Sadece başlangıç aç/kapat, uygulama kaldırma, servis başlangıç türü ve yalınlaştırma
-//!    kayıtları geri alınır; temizlik geri alınamaz.
+//! 1. Sadece başlangıç aç/kapat, uygulama kaldırma, servis başlangıç türü, yalınlaştırma ve
+//!    performans ayarı kayıtları geri alınır; temizlik geri alınamaz.
 //! 2. Geri alma kaydının kendisi geri alınmaz (yığın gibi: son yapılan önce geri alınır).
 //! 3. Zaten geri alınmış kayıt tekrar geri alınmaz. Başarısız olan bir geri alma denemesi
 //!    (kendisi de "geri alınmış" sayılan) bu kuralı tetiklemez.
@@ -24,6 +24,9 @@ use crate::debloat::{
 };
 use crate::error::{AppError, AppResult};
 use crate::journal::{ChangeJournal, JournalChange, JournalEntry, StoredEntry};
+use crate::performance::{
+    Setting, SettingChange, SettingValue, plan_performance_restore, restore_performance,
+};
 use crate::services::{ServiceStartTypeRecord, StartType, plan_service_restore, restore_service};
 use crate::startup::{
     StartupChangeRecord, approval_bytes, approval_hex, read_approval, restore_approval,
@@ -77,6 +80,13 @@ pub enum UndoPlan {
         reversibility: Reversibility,
         values: Vec<ValueChange>,
     },
+    /// Ayarın hangi değere döneceği. Yönetici onayı gerekmez.
+    Performance {
+        entry_id: usize,
+        setting: Setting,
+        current: SettingValue,
+        restore: SettingValue,
+    },
 }
 
 /// Geri alınabilecek kayıt türleri.
@@ -85,6 +95,7 @@ enum Target<'a> {
     App(&'a AppRemovedRecord),
     Service(&'a ServiceStartTypeRecord),
     Debloat(&'a DebloatChangeRecord),
+    Performance(&'a SettingChange),
 }
 
 /// Bir kaydın, sisteme bakmadan, kurallara göre geri alınabilir olup olmadığı.
@@ -139,6 +150,15 @@ pub fn plan(journal: &ChangeJournal, id: usize) -> AppResult<UndoPlan> {
                 values: plan.values,
             })
         }
+        Target::Performance(record) => {
+            let plan = plan_performance_restore(record)?;
+            Ok(UndoPlan::Performance {
+                entry_id: id,
+                setting: plan.setting,
+                current: plan.before,
+                restore: plan.after,
+            })
+        }
     }
 }
 
@@ -155,6 +175,7 @@ pub fn apply(journal: &ChangeJournal, id: usize) -> AppResult<()> {
         Target::App(record) => restore_app(journal, id, record),
         Target::Service(record) => restore_service(journal, id, record),
         Target::Debloat(record) => restore_debloat(journal, id, record),
+        Target::Performance(record) => restore_performance(journal, id, record),
     }
 }
 
@@ -198,6 +219,7 @@ fn undoable_record(entries: &[StoredEntry], id: usize) -> AppResult<Target<'_>> 
         JournalChange::AppRemoved(record) => Target::App(record),
         JournalChange::ServiceStartTypeChanged(record) => Target::Service(record),
         JournalChange::DebloatChanged(record) => Target::Debloat(record),
+        JournalChange::PerformanceChanged(record) => Target::Performance(record),
         _ => return Err(AppError::NotUndoable),
     };
     if entry.undo_of.is_some() {
@@ -241,6 +263,10 @@ fn undoable_record(entries: &[StoredEntry], id: usize) -> AppResult<Target<'_>> 
             id,
             |change| matches!(change, JournalChange::DebloatChanged(other) if other.id == record.id),
         ),
+        Target::Performance(record) => is_superseded(entries, id, |change| {
+            matches!(change, JournalChange::PerformanceChanged(other)
+                if other.setting == record.setting)
+        }),
     };
     if superseded {
         return Err(AppError::Superseded);
@@ -285,6 +311,7 @@ pub fn was_applied(entries: &[StoredEntry], id: usize) -> bool {
             let failed_id = match &entry.change {
                 JournalChange::ServiceChangeFailed(failed) => failed.change_id,
                 JournalChange::DebloatChangeFailed(failed) => failed.change_id,
+                JournalChange::PerformanceChangeFailed(failed) => failed.change_id,
                 _ => return false,
             };
             failed_id == id
@@ -611,6 +638,41 @@ mod tests {
             debloat(1, "a", Some(0)),
             debloat_failed(2, 1, Some(1)),
         ];
+        assert!(reason(&entries, 0).is_none());
+        assert!(matches!(
+            reason(&entries[..2], 0),
+            Some(AppError::AlreadyUndone)
+        ));
+    }
+
+    /// Gerçek kayıt satırlarından: biçim değişirse eski kayıtlar geri alınamaz olurdu.
+    fn lines(lines: &[&str]) -> Vec<StoredEntry> {
+        lines
+            .iter()
+            .enumerate()
+            .map(|(id, line)| StoredEntry {
+                id,
+                entry: JournalEntry::parse(line.as_bytes()),
+            })
+            .collect()
+    }
+
+    const TO_BALANCED: &str = r#"{"timestampMs":1,"kind":"performance.changed","change":{"setting":"powerModeOnBattery","before":"bestPerformance","after":"balanced"}}"#;
+    const PLUGGED_IN: &str = r#"{"timestampMs":2,"kind":"performance.changed","change":{"setting":"powerModePluggedIn","before":"bestPerformance","after":"balanced"}}"#;
+    const UNDO_OF_FIRST: &str = r#"{"timestampMs":3,"kind":"performance.changed","change":{"setting":"powerModeOnBattery","before":"balanced","after":"bestPerformance"},"undoOf":0}"#;
+    const UNDO_FAILED: &str = r#"{"timestampMs":4,"kind":"performance.changeFailed","change":{"changeId":1,"setting":"powerModeOnBattery","outcome":"failed","message":null},"undoOf":1}"#;
+
+    #[test]
+    fn performance_changes_follow_the_same_rules() {
+        // Priz ve pil ayrı ayarlardır, birbirini engellemez.
+        let entries = lines(&[TO_BALANCED, PLUGGED_IN]);
+        assert!(reason(&entries, 0).is_none());
+        assert!(reason(&entries, 1).is_none());
+
+        let entries = lines(&[TO_BALANCED, TO_BALANCED]);
+        assert!(matches!(reason(&entries, 0), Some(AppError::Superseded)));
+
+        let entries = lines(&[TO_BALANCED, UNDO_OF_FIRST, UNDO_FAILED]);
         assert!(reason(&entries, 0).is_none());
         assert!(matches!(
             reason(&entries[..2], 0),

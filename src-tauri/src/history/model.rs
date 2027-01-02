@@ -3,6 +3,7 @@ use serde::Serialize;
 use crate::apps::RemovalOutcome;
 use crate::cleanup::CleanupTarget;
 use crate::debloat::{DebloatGroup, DebloatOutcome, SwitchState};
+use crate::performance::{PerformanceOutcome, Setting, SettingValue};
 use crate::services::{ServiceChangeOutcome, StartType};
 use crate::startup::StartupLocation;
 
@@ -67,6 +68,16 @@ pub enum HistoryEvent {
     DebloatChangeFailed {
         name: String,
         outcome: DebloatOutcome,
+        message: Option<String>,
+    },
+    PerformanceChanged {
+        setting: Setting,
+        before: SettingValue,
+        after: SettingValue,
+    },
+    PerformanceChangeFailed {
+        setting: Setting,
+        outcome: PerformanceOutcome,
         message: Option<String>,
     },
     /// Bu sürümün tanımadığı bir kayıt türü.

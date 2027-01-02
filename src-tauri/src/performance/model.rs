@@ -1,7 +1,7 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 /// Windows'un güç modları. Microsoft yalnızca bu üçünü destekler.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum PowerMode {
     BestEfficiency,
@@ -20,6 +20,82 @@ pub enum Reading<T> {
     /// Bu Windows sürümünde ya da bu bilgisayarda yok.
     Unsupported,
     Unreadable,
+}
+
+impl<T> Reading<T> {
+    /// Bilinen değeri başka bir türe çevirir, diğer durumları olduğu gibi bırakır.
+    pub fn map_into<U: From<T>>(self) -> Reading<U> {
+        match self {
+            Self::Known(value) => Reading::Known(value.into()),
+            Self::NotSet => Reading::NotSet,
+            Self::Unsupported => Reading::Unsupported,
+            Self::Unreadable => Reading::Unreadable,
+        }
+    }
+}
+
+/// Pırıl'ın değiştirebildiği ayarlar. Yalnızca gösterilenler burada yer almaz.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Setting {
+    PowerModePluggedIn,
+    PowerModeOnBattery,
+}
+
+impl Setting {
+    /// Değer bu ayarın türünden mi? (Arayüzden ya da kayıttan gelen değer denetlenir.)
+    pub fn accepts(self, value: SettingValue) -> bool {
+        matches!(
+            (self, value),
+            (
+                Self::PowerModePluggedIn | Self::PowerModeOnBattery,
+                SettingValue::Mode(_)
+            )
+        )
+    }
+}
+
+/// Ayarın değeri. `untagged`: JSON'da tür adı olmadan, yalnızca değer durur ("balanced").
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum SettingValue {
+    Mode(PowerMode),
+}
+
+impl From<PowerMode> for SettingValue {
+    fn from(mode: PowerMode) -> Self {
+        Self::Mode(mode)
+    }
+}
+
+/// Bir ayarın değişimi. Kuru çalıştırmanın sonucu ve `performance.changed` kaydıdır; kayıt
+/// değişiklikten ÖNCE yazılır.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SettingChange {
+    pub setting: Setting,
+    pub before: SettingValue,
+    pub after: SettingValue,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PerformanceOutcome {
+    /// Windows değişikliği yapmadı; ayar eski hâlinde.
+    Failed,
+    /// Ayar yazıldı ama beklenen değer okunamadı.
+    Unverified,
+}
+
+/// `performance.changeFailed` kaydı: Önceden yazılan değişiklik gerçekleşmedi.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PerformanceChangeFailedRecord {
+    /// Gerçekleşmeyen değişikliğin kayıt kimliği.
+    pub change_id: usize,
+    pub setting: Setting,
+    pub outcome: PerformanceOutcome,
+    pub message: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

@@ -3,7 +3,9 @@
 //! Güç modu işlevleri Windows 11 ile geldi. Programa doğrudan bağlansalardı Pırıl, Windows
 //! 10'da hiç açılmazdı; bu yüzden çalışırken aranırlar.
 
-use windows::Win32::Foundation::{ERROR_SUCCESS, FreeLibrary, HLOCAL, HMODULE, LocalFree};
+use windows::Win32::Foundation::{
+    ERROR_SUCCESS, FreeLibrary, HLOCAL, HMODULE, LocalFree, WIN32_ERROR,
+};
 use windows::Win32::System::LibraryLoader::{
     GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
 };
@@ -13,6 +15,7 @@ use windows::Win32::System::Power::{
 use windows::core::{GUID, PCSTR, s, w};
 
 use super::model::{PowerMode, PowerPlan, Reading};
+use crate::error::{AppError, AppResult};
 
 const BALANCED_PLAN: GUID = GUID::from_u128(0x381b4222_f694_41f0_9685_ff5bb260df2e);
 
@@ -67,6 +70,7 @@ impl Drop for PowrProf {
 }
 
 type GetModeFn = unsafe extern "system" fn(*mut GUID) -> u32;
+type SetModeFn = unsafe extern "system" fn(*const GUID) -> u32;
 
 pub fn read_mode(source: PowerSource) -> Reading<PowerMode> {
     if source == PowerSource::Battery && !has_battery() {
@@ -90,6 +94,23 @@ pub fn read_mode(source: PowerSource) -> Reading<PowerMode> {
         return Reading::Unreadable;
     }
     PowerMode::from_guid(guid).map_or(Reading::Unreadable, Reading::Known)
+}
+
+/// Yalnızca `change` modülü çağırır; o, önce kayda yazar.
+pub fn write_mode(source: PowerSource, mode: PowerMode) -> AppResult<()> {
+    let name = match source {
+        PowerSource::PluggedIn => s!("PowerSetUserConfiguredACPowerMode"),
+        PowerSource::Battery => s!("PowerSetUserConfiguredDCPowerMode"),
+    };
+    let library = PowrProf::load().ok_or(AppError::SettingUnavailable)?;
+    let function = library.find(name).ok_or(AppError::SettingUnavailable)?;
+    // SAFETY: İmza, powrprof.h'deki belgelenmiş imzadır.
+    let set: SetModeFn = unsafe { std::mem::transmute(function) };
+    let guid = mode.guid();
+    // SAFETY: `guid` çağrı boyunca yaşar; `library` hâlâ yüklüdür.
+    WIN32_ERROR(unsafe { set(&guid) })
+        .ok()
+        .map_err(|error| AppError::System(error.message()))
 }
 
 /// Bilinmiyorsa "var" sayılır: pil satırını göstermek, gizlemekten daha az yanıltıcıdır.
