@@ -81,6 +81,11 @@ System data is collected every 2 seconds, only while the relevant screen is open
 - [x] Removing preinstalled apps (with a protected list)
 - [x] Service manager
 - [x] Release builds and automated publishing
+- [x] Before/after performance measurement ([#28](https://github.com/Ardaa24/PIRIL/issues/28))
+- [ ] Debloating Windows ([#29](https://github.com/Ardaa24/PIRIL/issues/29))
+- [ ] Background activity and RAM ([#30](https://github.com/Ardaa24/PIRIL/issues/30))
+- [ ] Performance and gaming settings ([#31](https://github.com/Ardaa24/PIRIL/issues/31))
+- [ ] Deep disk cleanup ([#32](https://github.com/Ardaa24/PIRIL/issues/32))
 
 ## Development
 

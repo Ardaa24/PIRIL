@@ -27,6 +27,21 @@ export function formatBytes(bytes: number): string {
   return `${rounded} ${BYTE_UNITS[unitIndex]}`;
 }
 
+const oneDecimalFormat = new Intl.NumberFormat(LOCALE, {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+/** 10842275840 -> "10,1 GB". Yakın değerlerin farkı görünsün diye hep bir ondalık basamak. */
+export function formatGigabytes(bytes: number): string {
+  return `${oneDecimalFormat.format(bytes / BYTE_STEP ** 3)} GB`;
+}
+
+/** 16568 -> "16,6 sn" */
+export function formatSeconds(milliseconds: number): string {
+  return `${oneDecimalFormat.format(milliseconds / 1000)} sn`;
+}
+
 const countFormat = new Intl.NumberFormat(LOCALE);
 
 /** 12345 -> "12.345" */

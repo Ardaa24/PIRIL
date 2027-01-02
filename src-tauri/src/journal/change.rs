@@ -42,6 +42,26 @@ pub enum JournalChange {
     Unknown,
 }
 
+impl JournalChange {
+    /// Açılış süresini ya da boştaki kullanımı değiştirebilir mi? Tanınmayan tür, yanlış bir
+    /// kazanç göstermemek için "evet" sayılır.
+    pub fn may_affect_performance(&self) -> bool {
+        match self {
+            Self::StartupSetEnabled(_)
+            | Self::AppRemoved(_)
+            | Self::AppRestored(_)
+            | Self::ServiceStartTypeChanged(_)
+            | Self::Unknown => true,
+            Self::CleanupStarted(_)
+            | Self::CleanupFinished(_)
+            | Self::RestorePointCreated(_)
+            | Self::AppRemovalFailed(_)
+            | Self::AppRestoreFailed(_)
+            | Self::ServiceChangeFailed(_) => false,
+        }
+    }
+}
+
 /// Kayıt dosyasındaki bir satır.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

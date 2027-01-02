@@ -5,10 +5,12 @@ compile_error!("Pırıl yalnızca Windows için derlenir.");
 mod about;
 mod apps;
 mod cleanup;
+mod clock;
 mod elevation;
 mod error;
 mod history;
 mod journal;
+mod measurement;
 mod monitor;
 mod restore_point;
 mod services;
@@ -23,6 +25,7 @@ use std::sync::Arc;
 use tauri::Manager;
 
 use journal::{ChangeJournal, JOURNAL_FILE_NAME};
+use measurement::{MEASUREMENT_FILE_NAME, MeasurementStore};
 
 /// Program, UAC ile yönetici olarak tek bir görev için başlatıldıysa (örn. geri yükleme
 /// noktası) o görevi çalıştırır ve çıkış kodunu döndürür. Normal açılışta `None`.
@@ -41,10 +44,15 @@ pub fn run() {
     tauri::Builder::default()
         .manage(monitor::MonitorState::default())
         .setup(|app| {
-            // Değişiklik kaydı, uygulamanın kendi veri klasöründe tutulur
+            // Değişiklik kaydı ve ölçümler, uygulamanın kendi veri klasöründe tutulur
             // (%APPDATA%\com.piril.app). Hiçbir yere gönderilmez.
-            let journal_path = app.path().app_data_dir()?.join(JOURNAL_FILE_NAME);
-            app.manage(Arc::new(ChangeJournal::new(journal_path)));
+            let data_folder = app.path().app_data_dir()?;
+            app.manage(Arc::new(ChangeJournal::new(
+                data_folder.join(JOURNAL_FILE_NAME),
+            )));
+            app.manage(Arc::new(MeasurementStore::new(
+                data_folder.join(MEASUREMENT_FILE_NAME),
+            )));
             window_background::apply_theme_background(app)?;
             Ok(())
         })
@@ -71,6 +79,8 @@ pub fn run() {
             services::commands::list_services,
             services::commands::preview_service_changes,
             services::commands::apply_service_changes,
+            measurement::commands::measurement_report,
+            measurement::commands::take_measurement,
             window_theme::set_window_theme,
             about::commands::app_version,
             about::commands::open_about_target,

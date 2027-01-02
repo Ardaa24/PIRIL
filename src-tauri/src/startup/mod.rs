@@ -10,7 +10,7 @@ mod service;
 
 pub use location::StartupLocation;
 pub use model::StartupChangeRecord;
-pub use service::{read_approval, restore_approval};
+pub use service::{enabled_count, read_approval, restore_approval};
 
 /// Kayıt dosyasındaki onaltılık metni baytlara çevirir (Geri Al için).
 pub fn approval_bytes(hex: &str) -> Option<Vec<u8>> {

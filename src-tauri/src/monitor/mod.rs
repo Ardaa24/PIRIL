@@ -2,6 +2,8 @@
 
 pub mod commands;
 mod model;
+mod sampling;
 mod service;
 
 pub use commands::MonitorState;
+pub use sampling::{UsageSample, sample_usage};

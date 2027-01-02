@@ -9,7 +9,7 @@ use crate::error::AppResult;
 
 /// Windows'un "System Idle Process" sürecinin kimliği; boşta geçen süreyi temsil eder,
 /// gerçek bir uygulama olmadığı için listede gösterilmez.
-const IDLE_PROCESS_ID: u32 = 0;
+pub(super) const IDLE_PROCESS_ID: u32 = 0;
 
 /// Sistem durumunu okuyan servis. Ölçümler arasındaki farkı (CPU kullanımı gibi)
 /// hesaplayabilmek için önceki durumu içinde tutar.

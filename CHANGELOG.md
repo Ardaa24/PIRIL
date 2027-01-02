@@ -2,6 +2,16 @@
 
 Bu dosya her sürümde neyin değiştiğini anlatır. Biçim [Keep a Changelog](https://keepachangelog.com/), sürüm numaraları [Semantic Versioning](https://semver.org/) kurallarını izler.
 
+## [Yayımlanmadı]
+
+### Eklenenler
+
+- **Ölçüm:** bir değişiklikten önceki ve sonraki açılış süresini, RAM kullanımını, işlem ve başlangıç programı sayısını yan yana gösterme. Küçük farklar "belirgin değişiklik yok" diye gösterilir. Ölçümler yalnızca bu bilgisayarda saklanır.
+
+### English summary
+
+Before/after measurement: compares boot time, RAM use, process count and startup item count around a change. Small differences are reported as no clear change, and measurements stay on this computer.
+
 ## [0.1.0] - Yayımlanmadı
 
 İlk sürüm.
