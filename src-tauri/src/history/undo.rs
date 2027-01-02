@@ -1,13 +1,13 @@
-//! Geri Al: Kayıttaki bir başlangıç ya da servis değişikliğini önceki değerine döndürür ya da
+//! Geri Al: Kayıttaki bir başlangıç, servis ya da yalınlaştırma değişikliğini geri döndürür ya da
 //! kaldırılan bir hazır uygulamayı geri getirir.
 //!
 //! Kurallar (sıra önemli, ilk uyan neden gösterilir):
-//! 1. Sadece başlangıç aç/kapat, uygulama kaldırma ve servis başlangıç türü kayıtları geri
-//!    alınır; temizlik geri alınamaz.
+//! 1. Sadece başlangıç aç/kapat, uygulama kaldırma, servis başlangıç türü ve yalınlaştırma
+//!    kayıtları geri alınır; temizlik geri alınamaz.
 //! 2. Geri alma kaydının kendisi geri alınmaz (yığın gibi: son yapılan önce geri alınır).
 //! 3. Zaten geri alınmış kayıt tekrar geri alınmaz. Başarısız olan bir geri alma denemesi
 //!    (kendisi de "geri alınmış" sayılan) bu kuralı tetiklemez.
-//! 4. Gerçekleşmemiş bir kaldırma ya da servis değişikliği (sonrasında `...Failed` kaydı var)
+//! 4. Gerçekleşmemiş bir değişiklik (sonrasında `...Failed` kaydı var)
 //!    geri alınmaz.
 //! 5. Aynı ayarda / aynı uygulamada daha yeni ve hâlâ geçerli bir değişiklik varsa önce o
 //!    geri alınmalıdır.
@@ -18,6 +18,7 @@
 use serde::Serialize;
 
 use crate::apps::{AppRemovedRecord, plan_app_restore, restore_app};
+use crate::debloat::{DebloatChangeRecord, ValueChange, plan_debloat_restore, restore_debloat};
 use crate::error::{AppError, AppResult};
 use crate::journal::{ChangeJournal, JournalChange, JournalEntry, StoredEntry};
 use crate::services::{ServiceStartTypeRecord, StartType, plan_service_restore, restore_service};
@@ -63,6 +64,13 @@ pub enum UndoPlan {
         current: StartType,
         restore: StartType,
     },
+    /// Hangi öneri ayarlarının hangi değere döneceği.
+    Debloat {
+        entry_id: usize,
+        name: String,
+        registry_path: &'static str,
+        values: Vec<ValueChange>,
+    },
 }
 
 /// Geri alınabilecek kayıt türleri.
@@ -70,6 +78,7 @@ enum Target<'a> {
     Startup(&'a StartupChangeRecord),
     App(&'a AppRemovedRecord),
     Service(&'a ServiceStartTypeRecord),
+    Debloat(&'a DebloatChangeRecord),
 }
 
 /// Bir kaydın, sisteme bakmadan, kurallara göre geri alınabilir olup olmadığı.
@@ -113,6 +122,15 @@ pub fn plan(journal: &ChangeJournal, id: usize) -> AppResult<UndoPlan> {
                 restore: plan.restore,
             })
         }
+        Target::Debloat(record) => {
+            let plan = plan_debloat_restore(record)?;
+            Ok(UndoPlan::Debloat {
+                entry_id: id,
+                name: plan.name,
+                registry_path: plan.registry_path,
+                values: plan.values,
+            })
+        }
     }
 }
 
@@ -128,6 +146,7 @@ pub fn apply(journal: &ChangeJournal, id: usize) -> AppResult<()> {
         }
         Target::App(record) => restore_app(journal, id, record),
         Target::Service(record) => restore_service(journal, id, record),
+        Target::Debloat(record) => restore_debloat(journal, id, record),
     }
 }
 
@@ -170,6 +189,7 @@ fn undoable_record(entries: &[StoredEntry], id: usize) -> AppResult<Target<'_>> 
         JournalChange::StartupSetEnabled(record) => Target::Startup(record),
         JournalChange::AppRemoved(record) => Target::App(record),
         JournalChange::ServiceStartTypeChanged(record) => Target::Service(record),
+        JournalChange::DebloatChanged(record) => Target::Debloat(record),
         _ => return Err(AppError::NotUndoable),
     };
     if entry.undo_of.is_some() {
@@ -178,64 +198,66 @@ fn undoable_record(entries: &[StoredEntry], id: usize) -> AppResult<Target<'_>> 
     if is_undone(entries, id) {
         return Err(AppError::AlreadyUndone);
     }
+    if !was_applied(entries, id) {
+        return Err(AppError::NotUndoable);
+    }
 
-    // Sonraki kayıtlardan geri alınmış olanlar ve geri alma kayıtları "geçerli" sayılmaz:
-    // Böylece en son değişiklik geri alınınca bir öncekini geri almak mümkün olur.
-    let mut later = entries
-        .iter()
-        .filter(|stored| stored.id > id)
-        .filter_map(|stored| Some((stored.id, stored.entry.as_ref()?)));
-
-    match target {
-        Target::Startup(record) => {
-            let superseded = later.any(|(later_id, later)| {
-                later.undo_of.is_none()
-                    && !is_undone(entries, later_id)
-                    && matches!(&later.change, JournalChange::StartupSetEnabled(other)
-                        if other.location == record.location
-                            && other.value_name == record.value_name)
-            });
-            if superseded {
-                return Err(AppError::Superseded);
-            }
-        }
+    let superseded = match target {
+        Target::Startup(record) => is_superseded(entries, id, |change| {
+            matches!(change, JournalChange::StartupSetEnabled(other)
+                if other.location == record.location && other.value_name == record.value_name)
+        }),
         Target::App(record) => {
-            for (later_id, later) in later {
-                match &later.change {
-                    // Kaldırma hiç gerçekleşmemiş.
-                    JournalChange::AppRemovalFailed(failed)
-                        if failed.full_name == record.full_name =>
-                    {
-                        return Err(AppError::NotUndoable);
-                    }
-                    JournalChange::AppRemoved(other)
-                        if other.family_name == record.family_name
-                            && later.undo_of.is_none()
-                            && !is_undone(entries, later_id) =>
-                    {
-                        return Err(AppError::Superseded);
-                    }
-                    _ => {}
-                }
-            }
-        }
-        Target::Service(record) => {
-            if !was_applied(entries, id) {
+            let never_removed = entries
+                .iter()
+                .filter(|stored| stored.id > id)
+                .filter_map(|stored| stored.entry.as_ref())
+                .any(|later| {
+                    matches!(&later.change, JournalChange::AppRemovalFailed(failed)
+                        if failed.full_name == record.full_name)
+                });
+            if never_removed {
                 return Err(AppError::NotUndoable);
             }
-            let superseded = later.any(|(later_id, later)| {
-                later.undo_of.is_none()
-                    && !is_undone(entries, later_id)
-                    && matches!(&later.change, JournalChange::ServiceStartTypeChanged(other)
-                        if other.name.eq_ignore_ascii_case(&record.name))
-                    && was_applied(entries, later_id)
-            });
-            if superseded {
-                return Err(AppError::Superseded);
-            }
+            is_superseded(entries, id, |change| {
+                matches!(change, JournalChange::AppRemoved(other)
+                    if other.family_name == record.family_name)
+            })
         }
+        Target::Service(record) => is_superseded(entries, id, |change| {
+            matches!(change, JournalChange::ServiceStartTypeChanged(other)
+                if other.name.eq_ignore_ascii_case(&record.name))
+        }),
+        Target::Debloat(record) => is_superseded(
+            entries,
+            id,
+            |change| matches!(change, JournalChange::DebloatChanged(other) if other.id == record.id),
+        ),
+    };
+    if superseded {
+        return Err(AppError::Superseded);
     }
     Ok(target)
+}
+
+/// Aynı şeyi değiştiren (`same_target`), daha yeni ve hâlâ geçerli bir kayıt var mı? Geri
+/// alınmış ya da gerçekleşmemiş kayıtlar ve geri alma kayıtları "geçerli" sayılmaz: Böylece
+/// en son değişiklik geri alınınca bir öncekini geri almak mümkün olur.
+fn is_superseded(
+    entries: &[StoredEntry],
+    id: usize,
+    same_target: impl Fn(&JournalChange) -> bool,
+) -> bool {
+    entries
+        .iter()
+        .filter(|stored| stored.id > id)
+        .filter_map(|stored| Some((stored.id, stored.entry.as_ref()?)))
+        .any(|(later_id, later)| {
+            later.undo_of.is_none()
+                && same_target(&later.change)
+                && !is_undone(entries, later_id)
+                && was_applied(entries, later_id)
+        })
 }
 
 fn find(entries: &[StoredEntry], id: usize) -> Option<&JournalEntry> {
@@ -245,15 +267,19 @@ fn find(entries: &[StoredEntry], id: usize) -> Option<&JournalEntry> {
         .and_then(|stored| stored.entry.as_ref())
 }
 
-/// Servis değişikliği gerçekten yapıldı mı? Yapılamadıysa (UAC reddi, hata) sonrasında onu
-/// gösteren bir `services.startTypeChangeFailed` kaydı vardır.
+/// Değişiklik gerçekten yapıldı mı? Yapılamadıysa (UAC reddi, hata) sonrasında onu kimliğiyle
+/// gösteren bir "gerçekleşmedi" kaydı vardır.
 pub fn was_applied(entries: &[StoredEntry], id: usize) -> bool {
     !entries
         .iter()
         .filter_map(|stored| stored.entry.as_ref())
         .any(|entry| {
-            matches!(&entry.change, JournalChange::ServiceChangeFailed(failed)
-                if failed.change_id == id)
+            let failed_id = match &entry.change {
+                JournalChange::ServiceChangeFailed(failed) => failed.change_id,
+                JournalChange::DebloatChangeFailed(failed) => failed.change_id,
+                _ => return false,
+            };
+            failed_id == id
         })
 }
 
@@ -274,6 +300,9 @@ mod tests {
     use crate::apps::{
         AppRemovalFailedRecord, AppRemovedRecord, AppRestoreFailedRecord, AppRestoredRecord,
         RemovalOutcome,
+    };
+    use crate::debloat::{
+        DebloatChangeFailedRecord, DebloatChangeRecord, DebloatOutcome, SwitchState,
     };
     use crate::error::AppError;
     use crate::journal::{JournalChange, JournalEntry, StoredEntry};
@@ -521,5 +550,62 @@ mod tests {
             service_failed(2, 1, Some(1)),
         ];
         assert!(reason(&entries, 0).is_none());
+    }
+
+    fn debloat(id: usize, item: &str, undo_of: Option<usize>) -> StoredEntry {
+        stored(
+            id,
+            JournalChange::DebloatChanged(DebloatChangeRecord {
+                id: item.into(),
+                name: item.into(),
+                state: SwitchState::Off,
+                values: Vec::new(),
+            }),
+            undo_of,
+        )
+    }
+
+    fn debloat_failed(id: usize, change_id: usize, undo_of: Option<usize>) -> StoredEntry {
+        stored(
+            id,
+            JournalChange::DebloatChangeFailed(DebloatChangeFailedRecord {
+                change_id,
+                id: "a".into(),
+                name: "a".into(),
+                outcome: DebloatOutcome::Failed,
+                message: None,
+            }),
+            undo_of,
+        )
+    }
+
+    #[test]
+    fn debloat_changes_follow_the_same_rules() {
+        let entries = [debloat(0, "a", None), debloat(1, "b", None)];
+        assert!(reason(&entries, 0).is_none());
+
+        let entries = [debloat(0, "a", None), debloat(1, "a", None)];
+        assert!(matches!(reason(&entries, 0), Some(AppError::Superseded)));
+
+        // İkinci deneme gerçekleşmedi: ilki geri alınabilir, ikincisi alınamaz.
+        let entries = [
+            debloat(0, "a", None),
+            debloat(1, "a", None),
+            debloat_failed(2, 1, None),
+        ];
+        assert!(reason(&entries, 0).is_none());
+        assert!(matches!(reason(&entries, 1), Some(AppError::NotUndoable)));
+
+        // Başarısız geri alma yeniden denenebilir; başarılısı denenemez.
+        let entries = [
+            debloat(0, "a", None),
+            debloat(1, "a", Some(0)),
+            debloat_failed(2, 1, Some(1)),
+        ];
+        assert!(reason(&entries, 0).is_none());
+        assert!(matches!(
+            reason(&entries[..2], 0),
+            Some(AppError::AlreadyUndone)
+        ));
     }
 }
