@@ -18,7 +18,9 @@
 use serde::Serialize;
 
 use crate::apps::{AppRemovedRecord, plan_app_restore, restore_app};
-use crate::debloat::{DebloatChangeRecord, ValueChange, plan_debloat_restore, restore_debloat};
+use crate::debloat::{
+    DebloatChangeRecord, DebloatGroup, ValueChange, plan_debloat_restore, restore_debloat,
+};
 use crate::error::{AppError, AppResult};
 use crate::journal::{ChangeJournal, JournalChange, JournalEntry, StoredEntry};
 use crate::services::{ServiceStartTypeRecord, StartType, plan_service_restore, restore_service};
@@ -64,11 +66,13 @@ pub enum UndoPlan {
         current: StartType,
         restore: StartType,
     },
-    /// Hangi öneri ayarlarının hangi değere döneceği.
+    /// Hangi öğenin yeniden açılacağı; önerilerde hangi değerlere dönüleceği. Öneriler
+    /// dışında yönetici onayı istenir.
     Debloat {
         entry_id: usize,
-        name: String,
-        registry_path: &'static str,
+        name: &'static str,
+        group: DebloatGroup,
+        location: &'static str,
         values: Vec<ValueChange>,
     },
 }
@@ -127,7 +131,8 @@ pub fn plan(journal: &ChangeJournal, id: usize) -> AppResult<UndoPlan> {
             Ok(UndoPlan::Debloat {
                 entry_id: id,
                 name: plan.name,
-                registry_path: plan.registry_path,
+                group: plan.group,
+                location: plan.location,
                 values: plan.values,
             })
         }
@@ -302,7 +307,7 @@ mod tests {
         RemovalOutcome,
     };
     use crate::debloat::{
-        DebloatChangeFailedRecord, DebloatChangeRecord, DebloatOutcome, SwitchState,
+        DebloatChangeFailedRecord, DebloatChangeRecord, DebloatGroup, DebloatOutcome, SwitchState,
     };
     use crate::error::AppError;
     use crate::journal::{JournalChange, JournalEntry, StoredEntry};
@@ -558,6 +563,7 @@ mod tests {
             JournalChange::DebloatChanged(DebloatChangeRecord {
                 id: item.into(),
                 name: item.into(),
+                group: DebloatGroup::Tasks,
                 state: SwitchState::Off,
                 values: Vec::new(),
             }),

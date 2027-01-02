@@ -117,6 +117,7 @@ fn to_event(change: &JournalChange) -> HistoryEvent {
         },
         JournalChange::DebloatChanged(record) => HistoryEvent::DebloatChanged {
             name: record.name.clone(),
+            group: record.group,
             state: record.state,
         },
         JournalChange::DebloatChangeFailed(record) => HistoryEvent::DebloatChangeFailed {

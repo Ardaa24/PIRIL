@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use crate::apps::RemovalOutcome;
 use crate::cleanup::CleanupTarget;
-use crate::debloat::{DebloatOutcome, SwitchState};
+use crate::debloat::{DebloatGroup, DebloatOutcome, SwitchState};
 use crate::services::{ServiceChangeOutcome, StartType};
 use crate::startup::StartupLocation;
 
@@ -61,6 +61,7 @@ pub enum HistoryEvent {
     },
     DebloatChanged {
         name: String,
+        group: DebloatGroup,
         state: SwitchState,
     },
     DebloatChangeFailed {
