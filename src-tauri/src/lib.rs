@@ -38,6 +38,8 @@ pub fn run_elevated_task() -> Option<u32> {
         elevation::Task::CreateRestorePoint => Some(restore_point::run_elevated_task()),
         elevation::Task::ChangeServices(items) => Some(services::run_change_task(&items)),
         elevation::Task::RestoreServices(items) => Some(services::run_restore_task(&items)),
+        elevation::Task::TurnOffDebloat(ids) => Some(debloat::run_turn_off_task(&ids)),
+        elevation::Task::TurnOnDebloat(ids) => Some(debloat::run_turn_on_task(&ids)),
     }
 }
 

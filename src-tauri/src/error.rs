@@ -65,6 +65,9 @@ pub enum AppError {
     #[error("Bu servis artık bilgisayarda yok; geri alınacak bir şey kalmamış.")]
     ServiceMissing,
 
+    #[error("Bu öğe artık bu bilgisayarda yok; geri alınacak bir şey kalmamış.")]
+    DebloatItemMissing,
+
     #[error("İşlem başlatıldı ama sonucu doğrulanamadı. Listeyi yenileyip kontrol et.")]
     Unverified,
 
