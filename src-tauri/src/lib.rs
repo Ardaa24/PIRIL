@@ -19,6 +19,7 @@ mod startup;
 mod window_background;
 mod window_theme;
 mod window_visibility;
+mod wmi;
 
 use std::sync::Arc;
 
