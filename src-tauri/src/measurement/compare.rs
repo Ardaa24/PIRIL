@@ -6,7 +6,7 @@ use std::cmp::Ordering;
 use super::model::{Measurement, Metric, MetricComparison, Timing, Verdict};
 
 /// Açılış süresinin olağan oynaklığını görmek için gereken en az "önce" açılışı.
-const MIN_BEFORE_BOOTS: usize = 3;
+pub const MIN_BEFORE_BOOTS: usize = 3;
 /// Hiçbir şey değişmeden de RAM ortancası dakikadan dakikaya yüzlerce MB oynayabilir.
 const MEMORY_THRESHOLD_BYTES: u64 = 300 * 1024 * 1024;
 /// İşlem sayısında bu kadar fark kendiliğinden oluşabilir: en az 10 ya da %5.

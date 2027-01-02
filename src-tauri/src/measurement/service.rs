@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use super::boot::{Boot, BootKind, recent_boots};
-use super::compare::{compare, median};
+use super::compare::{MIN_BEFORE_BOOTS, compare, median};
 use super::model::{
     AfterBlock, Measurement, MeasurementReport, MeasurementSummary, Phase, SavedMeasurements,
     Timing,
@@ -120,6 +120,11 @@ fn boot_durations(boots: &[Boot], since: u64, duration: fn(&Boot) -> Option<u64>
         .collect()
 }
 
+fn missing_before_boots(boots: &[Boot], last_change: u64) -> usize {
+    let available = boot_durations(boots, last_change, |boot| boot.system_duration_ms).len();
+    MIN_BEFORE_BOOTS.saturating_sub(available)
+}
+
 /// Şu anki oturum, listedeki en yeni açılışla başlamıştır.
 fn timing(boots: &[Boot], now: u64) -> Timing {
     let Some(signed_in) = boots.first().and_then(|boot| boot.signed_in_ms) else {
@@ -161,6 +166,7 @@ fn build_report(
         after_block: before
             .and_then(|before| after_block(boots, before.taken_at_ms.max(last_change))),
         current_timing: timing(boots, now),
+        missing_before_boots: missing_before_boots(boots, last_change),
     }
 }
 
@@ -176,7 +182,7 @@ fn summary(measurement: &Measurement) -> MeasurementSummary {
 mod tests {
     use super::{
         AfterBlock, Boot, BootKind, MINUTE_MS, Timing, UsageSample, after_block, boot_durations,
-        last_change_ms, measure, timing,
+        last_change_ms, measure, missing_before_boots, timing,
     };
     use crate::journal::{JournalEntry, StoredEntry};
 
@@ -214,6 +220,10 @@ mod tests {
         assert_eq!(system(0), [800, 700, 600, 500, 400]);
         assert_eq!(system(650), [800, 700]);
         assert!(system(900).is_empty());
+
+        assert_eq!(missing_before_boots(&boots, 0), 0);
+        assert_eq!(missing_before_boots(&boots, 650), 1);
+        assert_eq!(missing_before_boots(&boots, 900), 3);
     }
 
     #[test]

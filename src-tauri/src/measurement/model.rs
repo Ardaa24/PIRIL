@@ -106,4 +106,6 @@ pub struct MeasurementReport {
     pub after_block: Option<AfterBlock>,
     /// Şimdi ölçüm alınırsa zamanı uygun mu?
     pub current_timing: Timing,
+    /// "Önce" şimdi ölçülürse açılış süresini karşılaştırmak için eksik kalan açılış sayısı.
+    pub missing_before_boots: usize,
 }
