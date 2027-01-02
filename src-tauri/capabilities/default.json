@@ -21,6 +21,7 @@
     "allow-list-services",
     "allow-preview-service-changes",
     "allow-apply-service-changes",
+    "allow-list-debloat-items",
     "allow-measurement-report",
     "allow-take-measurement",
     "allow-set-window-theme",

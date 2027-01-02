@@ -6,6 +6,8 @@ mod about;
 mod apps;
 mod cleanup;
 mod clock;
+mod com;
+mod debloat;
 mod elevation;
 mod error;
 mod history;
@@ -80,6 +82,7 @@ pub fn run() {
             services::commands::list_services,
             services::commands::preview_service_changes,
             services::commands::apply_service_changes,
+            debloat::commands::list_debloat_items,
             measurement::commands::measurement_report,
             measurement::commands::take_measurement,
             window_theme::set_window_theme,

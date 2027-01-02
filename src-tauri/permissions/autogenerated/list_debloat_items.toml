@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-list-debloat-items"
+description = "Enables the list_debloat_items command without any pre-configured scope."
+commands.allow = ["list_debloat_items"]
+
+[[permission]]
+identifier = "deny-list-debloat-items"
+description = "Denies the list_debloat_items command without any pre-configured scope."
+commands.deny = ["list_debloat_items"]
