@@ -27,6 +27,8 @@ const APP_COMMANDS: &[&str] = &[
     "count_online_only_files",
     "open_settings_page",
     "performance_report",
+    "preview_performance_change",
+    "apply_performance_change",
     "measurement_report",
     "take_measurement",
     "set_window_theme",

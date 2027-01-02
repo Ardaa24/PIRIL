@@ -95,6 +95,8 @@ pub fn run() {
             debloat::commands::count_online_only_files,
             settings_page::open_settings_page,
             performance::commands::performance_report,
+            performance::commands::preview_performance_change,
+            performance::commands::apply_performance_change,
             measurement::commands::measurement_report,
             measurement::commands::take_measurement,
             window_theme::set_window_theme,

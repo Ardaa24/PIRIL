@@ -30,6 +30,8 @@
     "allow-count-online-only-files",
     "allow-open-settings-page",
     "allow-performance-report",
+    "allow-preview-performance-change",
+    "allow-apply-performance-change",
     "allow-measurement-report",
     "allow-take-measurement",
     "allow-set-window-theme",
