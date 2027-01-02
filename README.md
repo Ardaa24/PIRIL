@@ -81,7 +81,7 @@ Sistem verileri sadece ilgili ekran açıkken, 2 saniyede bir toplanır. Pencere
 - [x] Sürüm derlemesi ve otomatik yayın
 - [x] Önce/sonra performans ölçümü ([#28](https://github.com/Ardaa24/PIRIL/issues/28))
 - [x] Windows'u yalınlaştırma ([#29](https://github.com/Ardaa24/PIRIL/issues/29))
-- [ ] Arka plan ve RAM ([#30](https://github.com/Ardaa24/PIRIL/issues/30))
+- [x] Arka plan ve RAM ([#30](https://github.com/Ardaa24/PIRIL/issues/30))
 - [ ] Performans ve oyun ayarları ([#31](https://github.com/Ardaa24/PIRIL/issues/31))
 - [ ] Derin disk temizliği ([#32](https://github.com/Ardaa24/PIRIL/issues/32))
 
