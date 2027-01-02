@@ -2,7 +2,8 @@ use std::sync::{Arc, Mutex};
 
 use tauri::State;
 
-use super::model::{ProcessSort, SystemSnapshot};
+use super::memory;
+use super::model::{MemoryReport, ProcessSort, SystemSnapshot};
 use super::service::SystemMonitor;
 use crate::error::{AppError, AppResult, run_blocking};
 
@@ -34,4 +35,10 @@ pub async fn system_snapshot(
         Ok(monitor.snapshot(sort, TOP_PROCESS_LIMIT))
     })
     .await
+}
+
+/// RAM'i hangi programların kullandığını döndürür. Hiçbir şeyi değiştirmez.
+#[tauri::command]
+pub async fn memory_report() -> AppResult<MemoryReport> {
+    run_blocking(memory::report).await
 }

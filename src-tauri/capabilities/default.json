@@ -5,6 +5,7 @@
   "windows": ["main"],
   "permissions": [
     "allow-system-snapshot",
+    "allow-memory-report",
     "allow-list-startup-items",
     "allow-preview-startup-change",
     "allow-apply-startup-change",

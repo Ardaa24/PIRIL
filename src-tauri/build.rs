@@ -2,6 +2,7 @@
 /// (örn. `allow-system-snapshot`); izin capabilities içinde verilmedikçe arayüz komutu çağıramaz.
 const APP_COMMANDS: &[&str] = &[
     "system_snapshot",
+    "memory_report",
     "list_startup_items",
     "preview_startup_change",
     "apply_startup_change",

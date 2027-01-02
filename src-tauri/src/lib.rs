@@ -68,6 +68,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             monitor::commands::system_snapshot,
+            monitor::commands::memory_report,
             startup::commands::list_startup_items,
             startup::commands::preview_startup_change,
             startup::commands::apply_startup_change,
