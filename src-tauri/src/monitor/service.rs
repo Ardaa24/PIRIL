@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use sysinfo::{Disks, MINIMUM_CPU_UPDATE_INTERVAL, ProcessRefreshKind, ProcessesToUpdate, System};
 
-use super::model::{CpuUsage, DiskUsage, MemoryUsage, ProcessGroup, ProcessSort, SystemSnapshot};
+use super::model::{CpuUsage, DiskUsage, MemoryUsage, ProcessGroup, SystemSnapshot};
 use crate::error::AppResult;
 
 /// Windows'un "System Idle Process" sürecinin kimliği; boşta geçen süreyi temsil eder,
@@ -35,14 +35,14 @@ impl SystemMonitor {
 
     /// Güncel durumu okur ve arayüze gönderilecek özeti üretir.
     /// Bloklayan bir işlemdir; arka plan thread'inde çağrılmalıdır.
-    pub fn snapshot(&mut self, sort: ProcessSort, process_limit: usize) -> SystemSnapshot {
+    pub fn snapshot(&mut self, process_limit: usize) -> SystemSnapshot {
         self.refresh();
 
         SystemSnapshot {
             cpu: self.cpu_usage(),
             memory: self.memory_usage(),
             disks: self.disk_usage(),
-            top_processes: self.top_processes(sort, process_limit),
+            top_processes: self.top_processes(process_limit),
         }
     }
 
@@ -100,7 +100,8 @@ impl SystemMonitor {
             .collect()
     }
 
-    fn top_processes(&self, sort: ProcessSort, limit: usize) -> Vec<ProcessGroup> {
+    /// En çok işlemci kullananlar. Bellek için bkz. `memory::report`.
+    fn top_processes(&self, limit: usize) -> Vec<ProcessGroup> {
         // sysinfo süreç CPU'sunu tek çekirdeğe göre verir (8 çekirdekte en fazla %800).
         // Tüm sisteme oranlamak için çekirdek sayısına bölüyoruz.
         let core_count = self.system.cpus().len().max(1) as f32;
@@ -115,18 +116,13 @@ impl SystemMonitor {
                 name,
                 process_count: 0,
                 cpu_percent: 0.0,
-                memory_bytes: 0,
             });
             group.process_count += 1;
             group.cpu_percent += process.cpu_usage() / core_count;
-            group.memory_bytes += process.memory();
         }
 
         let mut list: Vec<ProcessGroup> = groups.into_values().collect();
-        match sort {
-            ProcessSort::Cpu => list.sort_by(|a, b| b.cpu_percent.total_cmp(&a.cpu_percent)),
-            ProcessSort::Memory => list.sort_by_key(|group| std::cmp::Reverse(group.memory_bytes)),
-        }
+        list.sort_by(|a, b| b.cpu_percent.total_cmp(&a.cpu_percent));
         list.truncate(limit);
         list
     }
@@ -134,7 +130,7 @@ impl SystemMonitor {
 
 /// Sadece ihtiyaç duyulan süreç bilgileri okunur (komut satırı, ortam değişkenleri vb. değil).
 fn process_refresh_kind() -> ProcessRefreshKind {
-    ProcessRefreshKind::nothing().with_cpu().with_memory()
+    ProcessRefreshKind::nothing().with_cpu()
 }
 
 /// "chrome.exe" -> "chrome": Kullanıcıya uzantısız ad gösterilir.

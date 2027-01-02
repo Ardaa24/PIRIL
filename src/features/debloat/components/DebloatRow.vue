@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DebloatItem } from "../types";
+import { stateText, type DebloatItem } from "../types";
 
 defineProps<{
   item: DebloatItem;
@@ -40,7 +40,7 @@ defineEmits<{ toggle: [] }>();
         </span>
       </span>
       <span class="row__state">
-        {{ waitingRestart ? "Yeniden başlatma bekliyor" : item.state === "on" ? "Açık" : "Kapalı" }}
+        {{ waitingRestart ? "Yeniden başlatma bekliyor" : stateText(item) }}
       </span>
     </component>
   </li>

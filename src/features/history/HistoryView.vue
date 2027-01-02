@@ -131,6 +131,9 @@ const confirmLabel = computed(() =>
         <p v-if="pendingPlan.group === 'suggestions'">
           Bu ayar, Pırıl'ın değiştirmesinden önceki hâline dönecek. Yönetici izni gerekmez.
         </p>
+        <p v-else-if="pendingPlan.group === 'background'">
+          Karar yeniden Edge'in kendi ayarına bırakılacak. Windows yönetici izni isteyecek.
+        </p>
         <p v-else-if="pendingPlan.group === 'features'">
           Bu özellik yeniden açılacak. Windows yönetici izni isteyecek; işlem birkaç dakika
           sürebilir ve tamamlanması için yeniden başlatma gerekebilir.
@@ -146,7 +149,7 @@ const confirmLabel = computed(() =>
             <dt>Değer</dt>
             <dd>
               {{ value.name }}: {{ value.before ?? "(yok)" }} →
-              {{ value.after ?? "(değer silinecek, açık kabul edilir)" }}
+              {{ value.after ?? "(değer silinecek)" }}
             </dd>
           </template>
         </dl>

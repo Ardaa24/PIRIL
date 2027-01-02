@@ -10,6 +10,7 @@ use std::collections::HashSet;
 use std::time::Duration;
 
 use super::catalog::{self, Entry};
+use super::edge;
 use super::exit_code;
 use super::machine::Machine;
 use super::model::{
@@ -28,7 +29,7 @@ const FEATURE_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 
 struct Prepared {
     entry: &'static Entry,
-    /// Yalnızca önerilerde dolu.
+    /// Kayıt defteri ayarlarında dolu.
     values: Vec<ValueChange>,
 }
 
@@ -229,13 +230,21 @@ fn read_all(machine: &impl Machine, entries: &[&'static Entry]) -> Vec<Current> 
                 };
                 Ok((state, values))
             }
-            Target::Task(_) | Target::Feature(_) => match readings.next() {
-                Some(Reading::Present(state)) => Ok((state, Vec::new())),
+            Target::EdgePolicy(_) | Target::Task(_) | Target::Feature(_) => match readings.next() {
+                Some(Reading::Present(state)) => Ok((state, turn_off_values(entry.target))),
                 Some(Reading::Missing) => Err(Outcome::NotFound),
                 Some(Reading::Unreadable) | None => Err(Outcome::Failed),
             },
         })
         .collect()
+}
+
+/// Yönetici isteyen öğeyi kapatırken yazılacak kayıt defteri değerleri.
+fn turn_off_values(target: Target) -> Vec<ValueChange> {
+    match target {
+        Target::EdgePolicy(name) => vec![edge::change_to(name, SwitchState::Off)],
+        _ => Vec::new(),
+    }
 }
 
 /// Kayda yazılmış, henüz sonuçlanmamış değişiklik.
@@ -461,6 +470,31 @@ mod tests {
             summary(&journal),
             ["ceip-consolidator", "windows-tips", "autochk-proxy"]
         );
+    }
+
+    #[test]
+    fn edge_policies_show_their_value_and_need_admin() {
+        let (_dir, journal) = TempJournal::new("debloat-edge");
+        let machine = FakeMachine::new(&[], &[("edge-startup-boost", On)]);
+        let request = ids(&["edge-startup-boost"]);
+
+        let plan = plan(&machine, &request);
+        assert_eq!(
+            plan.items[0].values,
+            [edge::change_to("StartupBoostEnabled", Off)]
+        );
+        assert!(machine.launched.borrow().is_empty());
+
+        let results = turn_off(&machine, &request, &journal).unwrap();
+        assert_eq!(
+            outcomes(&results),
+            [("edge-startup-boost", Outcome::Changed)]
+        );
+        assert_eq!(
+            *machine.launched.borrow(),
+            [Task::TurnOffDebloat(request.clone())]
+        );
+        assert_eq!(summary(&journal), ["edge-startup-boost"]);
     }
 
     #[test]

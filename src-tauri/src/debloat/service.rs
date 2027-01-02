@@ -1,4 +1,5 @@
 use super::catalog::{self, Entry};
+use super::edge;
 use super::features::Features;
 use super::model::{DebloatGroup, DebloatItem, DebloatReport, Reading, Target};
 use super::suggestions;
@@ -41,6 +42,7 @@ pub fn read_entries(entries: &[&Entry]) -> Vec<Reading> {
 /// Bir grubun Windows'ta okunduğu yer. Çağıran thread'de COM açık olmalıdır.
 enum Source {
     Suggestions,
+    Background,
     Tasks(Tasks),
     Features(Features),
 }
@@ -49,6 +51,7 @@ impl Source {
     fn open(group: DebloatGroup) -> windows::core::Result<Self> {
         Ok(match group {
             DebloatGroup::Suggestions => Self::Suggestions,
+            DebloatGroup::Background => Self::Background,
             DebloatGroup::Tasks => Self::Tasks(Tasks::connect()?),
             DebloatGroup::Features => Self::Features(Features::read_all()?),
         })
@@ -57,6 +60,7 @@ impl Source {
     fn read(&self, target: Target) -> Reading {
         match self {
             Self::Suggestions => suggestions::read(target),
+            Self::Background => edge::read(target),
             Self::Tasks(tasks) => tasks.read(target),
             Self::Features(features) => features.read(target),
         }
@@ -124,6 +128,7 @@ mod tests {
     fn groups_hold_only_their_items_and_only_suggestions_skip_admin() {
         for group in [
             DebloatGroup::Suggestions,
+            DebloatGroup::Background,
             DebloatGroup::Tasks,
             DebloatGroup::Features,
         ] {
@@ -141,6 +146,7 @@ mod tests {
     fn reads_this_machine() {
         for group in [
             DebloatGroup::Suggestions,
+            DebloatGroup::Background,
             DebloatGroup::Tasks,
             DebloatGroup::Features,
         ] {

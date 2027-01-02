@@ -2,7 +2,8 @@ use std::sync::{Arc, Mutex};
 
 use tauri::State;
 
-use super::model::{ProcessSort, SystemSnapshot};
+use super::memory;
+use super::model::{MemoryReport, SystemSnapshot};
 use super::service::SystemMonitor;
 use crate::error::{AppError, AppResult, run_blocking};
 
@@ -19,10 +20,7 @@ pub struct MonitorState(Arc<Mutex<Option<SystemMonitor>>>);
 
 /// Sistemin anlık özetini döndürür. Ölçüm bloklayan bir iş olduğu için arka planda yapılır.
 #[tauri::command]
-pub async fn system_snapshot(
-    state: State<'_, MonitorState>,
-    sort: ProcessSort,
-) -> AppResult<SystemSnapshot> {
+pub async fn system_snapshot(state: State<'_, MonitorState>) -> AppResult<SystemSnapshot> {
     let shared = Arc::clone(&state.0);
 
     run_blocking(move || {
@@ -31,7 +29,13 @@ pub async fn system_snapshot(
             Some(monitor) => monitor,
             None => guard.insert(SystemMonitor::new()?),
         };
-        Ok(monitor.snapshot(sort, TOP_PROCESS_LIMIT))
+        Ok(monitor.snapshot(TOP_PROCESS_LIMIT))
     })
     .await
+}
+
+/// RAM'i hangi programların kullandığını döndürür. Hiçbir şeyi değiştirmez.
+#[tauri::command]
+pub async fn memory_report() -> AppResult<MemoryReport> {
+    run_blocking(memory::report).await
 }

@@ -1,6 +1,7 @@
 //! Sistem izleme: CPU, bellek, disk ve en çok kaynak kullanan işlemler.
 
 pub mod commands;
+mod memory;
 mod model;
 mod sampling;
 mod service;

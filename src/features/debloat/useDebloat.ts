@@ -4,7 +4,12 @@ import { useRestorePointGuard } from "../restore-point/useRestorePointGuard";
 import { applyDebloat, fetchDebloatItems, previewDebloat } from "./api";
 import type { DebloatGroup, DebloatItem, DebloatPlan, DebloatResult } from "./types";
 
-const GROUP_ORDER: readonly DebloatGroup[] = ["suggestions", "tasks", "features"];
+const GROUP_ORDER: readonly DebloatGroup[] = [
+  "suggestions",
+  "background",
+  "tasks",
+  "features",
+];
 
 export interface GroupState {
   group: DebloatGroup;
@@ -17,7 +22,7 @@ export interface GroupState {
 
 /**
  * Yalınlaştırma ekranının durumu ve güvenli kapatma akışı:
- * 1. load           -> öneriler ve görevler hemen okunur. Windows özelliklerini okumak
+ * 1. load           -> Windows özellikleri dışındakiler hemen okunur. Windows özelliklerini okumak
  *                      saniyeler sürdüğü için yalnızca kullanıcı isteyince okunur.
  * 2. requestChange  -> kuru çalıştırma, plan onay penceresinde
  * 3. confirmChange  -> (istenirse) önce geri yükleme noktası, sonra kapatma

@@ -1,6 +1,7 @@
 //! Yerel WMI (Windows'un sistem bilgisi arayüzü) sorguları. Yalnızca okur.
 //! Çağıran thread'de COM açık olmalıdır.
 
+use windows::Win32::Foundation::ERROR_INVALID_DATA;
 use windows::Win32::System::Com::{
     CLSCTX_INPROC_SERVER, CoCreateInstance, CoSetProxyBlanket, EOAC_NONE, RPC_C_AUTHN_LEVEL_CALL,
     RPC_C_IMP_LEVEL_IMPERSONATE,
@@ -71,6 +72,13 @@ pub struct Row(IWbemClassObject);
 impl Row {
     pub fn number(&self, property: &str) -> Result<u32> {
         u32::try_from(&self.get(property)?)
+    }
+
+    /// 64 bitlik sayı. WMI bunları sayı olarak değil metin olarak verir.
+    pub fn big_number(&self, property: &str) -> Result<u64> {
+        self.text(property)?
+            .parse()
+            .map_err(|_| ERROR_INVALID_DATA.to_hresult().into())
     }
 
     pub fn text(&self, property: &str) -> Result<String> {

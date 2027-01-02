@@ -1,7 +1,5 @@
 /** Rust tarafındaki `monitor::model` yapılarının TypeScript karşılıkları. */
 
-export type ProcessSort = "cpu" | "memory";
-
 export interface CpuUsage {
   usagePercent: number;
   logicalCores: number;
@@ -24,7 +22,6 @@ export interface ProcessGroup {
   name: string;
   processCount: number;
   cpuPercent: number;
-  memoryBytes: number;
 }
 
 export interface SystemSnapshot {
@@ -32,4 +29,20 @@ export interface SystemSnapshot {
   memory: MemoryUsage;
   disks: DiskUsage[];
   topProcesses: ProcessGroup[];
+}
+
+/** `compressed`: başka programların sıkıştırılmış belleği; kapatılabilecek bir program değildir. */
+export type MemoryGroupKind = "program" | "compressed";
+
+export interface MemoryGroup {
+  name: string;
+  kind: MemoryGroupKind;
+  processCount: number;
+  privateBytes: number;
+}
+
+export interface MemoryReport {
+  memory: MemoryUsage;
+  /** En çok kullanan başta. */
+  groups: MemoryGroup[];
 }

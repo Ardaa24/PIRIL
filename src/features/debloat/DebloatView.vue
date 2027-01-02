@@ -48,8 +48,8 @@ const confirmLabel = computed(() => {
       <div>
         <h1 class="debloat__title">Yalınlaştırma</h1>
         <p class="debloat__lead">
-          Windows'un kullanmadığın önerileri, veri gönderen görevleri ve ek özellikleri. Defender,
-          Windows Update, Güvenlik Duvarı ve Microsoft Store'a dokunulmaz.
+          Windows'un kullanmadığın önerileri, Edge'in arka planda çalışması, veri gönderen görevler ve
+          ek özellikler. Defender, Windows Update, Güvenlik Duvarı ve Microsoft Store'a dokunulmaz.
         </p>
       </div>
       <BaseButton variant="ghost" :disabled="loading || busy" @click="reload">Yenile</BaseButton>

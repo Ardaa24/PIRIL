@@ -2,7 +2,7 @@ import { computed, onMounted, ref, shallowRef } from "vue";
 import { toErrorMessage } from "../../core/errors";
 import { matchesSearch } from "../../core/search";
 import { useRestorePointGuard } from "../restore-point/useRestorePointGuard";
-import { fetchApps, previewAppRemoval, removeApps } from "./api";
+import { fetchApps, openAppSettings, previewAppRemoval, removeApps } from "./api";
 import type { AppGroup, AppPackage, RemovalPlan, RemovalResult } from "./types";
 
 const GROUP_ORDER: readonly AppGroup[] = ["recommended", "other", "protected"];
@@ -64,6 +64,15 @@ export function useApps() {
       error.value = toErrorMessage(cause, "Uygulamalar okunamadı.");
     } finally {
       loading.value = false;
+    }
+  }
+
+  async function openSettings(app: AppPackage): Promise<void> {
+    try {
+      await openAppSettings(app.familyName);
+      error.value = null;
+    } catch (cause) {
+      error.value = toErrorMessage(cause, "Ayarlar sayfası açılamadı.");
     }
   }
 
@@ -141,6 +150,7 @@ export function useApps() {
     results,
     isRemovable,
     reload: load,
+    openSettings,
     toggle,
     requestRemove,
     confirmRemove,

@@ -15,3 +15,8 @@ export function previewAppRemoval(familyNames: string[]): Promise<RemovalPlan> {
 export function removeApps(familyNames: string[]): Promise<RemovalResult[]> {
   return invoke<RemovalResult[]>("remove_apps", { familyNames });
 }
+
+/** Uygulamanın Windows Ayarlar'daki sayfasını açar; Pırıl orada bir şey değiştirmez. */
+export function openAppSettings(familyName: string): Promise<void> {
+  return invoke<void>("open_app_settings", { familyName });
+}

@@ -6,6 +6,7 @@
 
 use super::catalog::{self, Entry};
 use super::dism::{self, Applied};
+use super::edge;
 use super::exit_code::{self, INVALID_REQUEST, UNREADABLE};
 use super::model::{Reading, SwitchState, Target};
 use super::service;
@@ -62,6 +63,9 @@ fn write(target: Target, state: SwitchState) -> AppResult<Applied> {
             .map(|()| Applied::Now)
             .map_err(|error| AppError::System(error.message())),
         Target::Feature(name) => dism::switch_feature(name, state),
+        Target::EdgePolicy(name) => edge::write(name, state)
+            .map(|()| Applied::Now)
+            .map_err(AppError::from),
         // `resolve` önerileri zaten eler.
         Target::Suggestions(_) => Err(AppError::Locked),
     }

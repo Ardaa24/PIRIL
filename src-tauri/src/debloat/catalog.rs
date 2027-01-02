@@ -1,12 +1,13 @@
 //! Yalınlaştırma için iki liste:
 //! - Katalog: Pırıl'ın kapatabildiği öğeler. Yalnızca Microsoft'un belgelediği ayar, görev
 //!   ve özellikler girer. Öneri ayarları ve görevler "Optimizing Windows configuration for
-//!   VDI desktops", Recall ise "Manage Recall for Windows clients" belgesinden gelir.
+//!   VDI desktops", Recall "Manage Recall for Windows clients", Edge ilkeleri "Microsoft
+//!   Edge Browser Policy Documentation" belgesinden gelir.
 //! - Dokunulmaz liste: Kataloğa yanlışlıkla eklense bile Pırıl'ın kapatmayacağı görev
 //!   klasörleri ve özellikler.
 
 use super::model::Reversibility::{self, DataLost, Full};
-use super::model::Target::{self, Feature, Suggestions, Task};
+use super::model::Target::{self, EdgePolicy, Feature, Suggestions, Task};
 
 pub struct Entry {
     /// Kayıtta ve yönetici isteğinde kullanılan kalıcı kimlik; değiştirilmez.
@@ -48,6 +49,22 @@ const CATALOG: &[Entry] = &[
         name: "Windows ipuçları",
         purpose: "Windows'u kullanırken ipucu ve öneri bildirimleri gösterir.",
         effect: "İpucu bildirimleri gelmez; diğer bildirimler etkilenmez.",
+        reversibility: Full,
+    },
+    Entry {
+        id: "edge-startup-boost",
+        target: EdgePolicy("StartupBoostEnabled"),
+        name: "Edge'in önceden yüklenmesi",
+        purpose: "Edge'in işlemlerini Windows açılırken ve son pencere kapandıktan sonra arka planda hazır tutabilir; böylece Edge daha hızlı açılır.",
+        effect: "Edge önceden yüklenmez, ilk açılışı biraz yavaşlayabilir. Edge'deki bu ayar kilitlenir.",
+        reversibility: Full,
+    },
+    Entry {
+        id: "edge-background-mode",
+        target: EdgePolicy("BackgroundModeEnabled"),
+        name: "Edge'in kapatıldıktan sonra çalışması",
+        purpose: "Son Edge penceresi kapansa da uzantı ve web uygulamalarının çalışmayı sürdürmesine izin verebilir.",
+        effect: "Edge kapalıyken uzantıları çalışmaz ve siteleri bildirim gönderemeyebilir. Edge'deki bu ayar kilitlenir.",
         reversibility: Full,
     },
     Entry {
@@ -162,7 +179,7 @@ pub fn find(id: &str) -> Option<&'static Entry> {
 
 pub fn is_protected(target: Target) -> bool {
     match target {
-        Suggestions(_) => false,
+        Suggestions(_) | EdgePolicy(_) => false,
         Task(path) => PROTECTED_TASK_FOLDERS.iter().any(|folder| {
             path.get(..folder.len())
                 .is_some_and(|head| head.eq_ignore_ascii_case(folder))
@@ -216,7 +233,7 @@ mod tests {
         for entry in CATALOG {
             let names: &[&str] = match &entry.target {
                 Suggestions(values) => values,
-                Task(name) | Feature(name) => std::slice::from_ref(name),
+                Task(name) | Feature(name) | EdgePolicy(name) => std::slice::from_ref(name),
             };
             assert!(!names.is_empty(), "{}", entry.id);
             for name in names {

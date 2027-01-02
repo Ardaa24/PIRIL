@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import BaseButton from "../../../components/ui/BaseButton.vue";
 import { formatBytes } from "../../../core/format";
 import { PROTECTED_TEXT, type AppPackage } from "../types";
 
@@ -9,7 +10,7 @@ const props = defineProps<{
   disabled: boolean;
 }>();
 
-defineEmits<{ toggle: [] }>();
+defineEmits<{ toggle: []; openSettings: [] }>();
 
 const locked = computed(() => props.app.protectedReason !== null);
 </script>
@@ -44,11 +45,22 @@ const locked = computed(() => props.app.protectedReason !== null);
         </template>
       </span>
     </label>
+    <BaseButton
+      v-if="!locked"
+      class="row__settings"
+      variant="ghost"
+      :aria-label="`${app.displayName}: arka plan izni`"
+      @click="$emit('openSettings')"
+    >
+      Arka plan izni
+    </BaseButton>
   </li>
 </template>
 
 <style scoped>
 .row {
+  display: flex;
+  align-items: center;
   border-bottom: 1px solid var(--color-line);
 }
 
@@ -58,6 +70,8 @@ const locked = computed(() => props.app.protectedReason !== null);
 
 .row__label {
   display: flex;
+  flex: 1;
+  min-width: 0;
   align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
@@ -71,6 +85,13 @@ const locked = computed(() => props.app.protectedReason !== null);
 
 .row--disabled .row__label {
   cursor: default;
+}
+
+.row__settings {
+  flex-shrink: 0;
+  margin-right: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }
 
 .row__check {
