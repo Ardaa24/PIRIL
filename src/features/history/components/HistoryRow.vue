@@ -13,7 +13,9 @@ const failed = computed(
   () =>
     props.entry.kind === "appRemovalFailed" ||
     props.entry.kind === "appRestoreFailed" ||
-    ((props.entry.kind === "serviceChangeFailed" || props.entry.kind === "debloatChangeFailed") &&
+    ((props.entry.kind === "serviceChangeFailed" ||
+      props.entry.kind === "debloatChangeFailed" ||
+      props.entry.kind === "performanceChangeFailed") &&
       props.entry.outcome !== "unverified"),
 );
 const undone = computed(() => props.entry.undoneBy !== null && !props.entry.notApplied);
@@ -82,14 +84,16 @@ const undone = computed(() => props.entry.undoneBy !== null && !props.entry.notA
 .row__marker--appRemoved,
 .row__marker--appRestored,
 .row__marker--serviceStartTypeChanged,
-.row__marker--debloatChanged {
+.row__marker--debloatChanged,
+.row__marker--performanceChanged {
   background: var(--color-accent);
 }
 
 .row__marker--appRemovalFailed,
 .row__marker--appRestoreFailed,
 .row__marker--serviceChangeFailed,
-.row__marker--debloatChangeFailed {
+.row__marker--debloatChangeFailed,
+.row__marker--performanceChangeFailed {
   background: var(--color-danger);
 }
 
