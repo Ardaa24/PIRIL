@@ -68,6 +68,12 @@ pub enum AppError {
     #[error("İşlem başlatıldı ama sonucu doğrulanamadı. Listeyi yenileyip kontrol et.")]
     Unverified,
 
+    #[error("Bir ölçüm zaten sürüyor; bitmesini bekle.")]
+    MeasurementRunning,
+
+    #[error("“Sonra” ölçümü için önce bilgisayarı “Yeniden başlat” ile yeniden başlat.")]
+    RestartNeeded,
+
     #[error("Arka plan görevi tamamlanamadı")]
     BackgroundTask,
 
