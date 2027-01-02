@@ -43,7 +43,7 @@ Bu bir söz olarak bırakılmıyor, kodla da güvence altına alınıyor: arayü
 
 ## Güvenlik ilkeleri
 
-Sisteminizi değiştiren her işlem (başlangıç öğesini kapatmak, uygulama kaldırmak, servisin başlangıç türünü değiştirmek) şu kurallara uyar:
+Sisteminizi değiştiren her işlem (başlangıç öğesini kapatmak, uygulama kaldırmak, servisin başlangıç türünü değiştirmek, bir Windows özelliğini kapatmak) şu kurallara uyar:
 
 1. **Önce kuru çalıştırma:** Önce sadece ne yapılacağı gösterilir, hiçbir şey değişmez.
 2. **Onay ekranı:** Ne olacağını açıkça görüp onaylamadan işlem yapılmaz.
@@ -80,7 +80,7 @@ Sistem verileri sadece ilgili ekran açıkken, 2 saniyede bir toplanır. Pencere
 - [x] Servis yöneticisi
 - [x] Sürüm derlemesi ve otomatik yayın
 - [x] Önce/sonra performans ölçümü ([#28](https://github.com/Ardaa24/PIRIL/issues/28))
-- [ ] Windows'u yalınlaştırma ([#29](https://github.com/Ardaa24/PIRIL/issues/29))
+- [x] Windows'u yalınlaştırma ([#29](https://github.com/Ardaa24/PIRIL/issues/29))
 - [ ] Arka plan ve RAM ([#30](https://github.com/Ardaa24/PIRIL/issues/30))
 - [ ] Performans ve oyun ayarları ([#31](https://github.com/Ardaa24/PIRIL/issues/31))
 - [ ] Derin disk temizliği ([#32](https://github.com/Ardaa24/PIRIL/issues/32))

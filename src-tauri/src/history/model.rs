@@ -2,6 +2,7 @@ use serde::Serialize;
 
 use crate::apps::RemovalOutcome;
 use crate::cleanup::CleanupTarget;
+use crate::debloat::{DebloatGroup, DebloatOutcome, SwitchState};
 use crate::services::{ServiceChangeOutcome, StartType};
 use crate::startup::StartupLocation;
 
@@ -56,6 +57,16 @@ pub enum HistoryEvent {
     ServiceChangeFailed {
         display_name: String,
         outcome: ServiceChangeOutcome,
+        message: Option<String>,
+    },
+    DebloatChanged {
+        name: String,
+        group: DebloatGroup,
+        state: SwitchState,
+    },
+    DebloatChangeFailed {
+        name: String,
+        outcome: DebloatOutcome,
         message: Option<String>,
     },
     /// Bu sürümün tanımadığı bir kayıt türü.

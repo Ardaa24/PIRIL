@@ -338,9 +338,8 @@ fn not_found(name: &str) -> ServiceChangeResult {
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
-
     use super::*;
+    use crate::journal::testing::TempJournal;
     use crate::services::model::RawService;
     use crate::services::service::classify;
     use StartType::{Automatic, DelayedAutomatic, Disabled, Manual};
@@ -392,24 +391,6 @@ mod tests {
             found.start_type = *start_type;
         }
         services
-    }
-
-    struct TempJournal(PathBuf);
-
-    impl TempJournal {
-        fn new(name: &str) -> (Self, ChangeJournal) {
-            let dir = std::env::temp_dir()
-                .join(format!("piril-services-test-{}-{name}", std::process::id()));
-            let _ = std::fs::remove_dir_all(&dir);
-            let journal = ChangeJournal::new(dir.join("changes.jsonl"));
-            (Self(dir), journal)
-        }
-    }
-
-    impl Drop for TempJournal {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
     }
 
     /// Kayıtların kısa özeti: değişiklik "ad", gerçekleşmeyen "!ad@kimlik".
@@ -508,7 +489,7 @@ mod tests {
 
     #[test]
     fn records_everything_before_launching() {
-        let (_dir, journal) = TempJournal::new("before");
+        let (_dir, journal) = TempJournal::new("services-before");
         let results = execute(
             &machine(),
             &two_changes(),
@@ -531,7 +512,7 @@ mod tests {
 
     #[test]
     fn declining_uac_is_recorded_for_each_service() {
-        let (_dir, journal) = TempJournal::new("declined");
+        let (_dir, journal) = TempJournal::new("services-declined");
         let results = execute(
             &machine(),
             &two_changes(),
@@ -550,7 +531,7 @@ mod tests {
 
     #[test]
     fn result_comes_from_rereading_not_from_the_exit_code() {
-        let (_dir, journal) = TempJournal::new("reread");
+        let (_dir, journal) = TempJournal::new("services-reread");
         let results = execute(
             &machine(),
             &two_changes(),
@@ -575,7 +556,7 @@ mod tests {
 
     #[test]
     fn timeout_does_not_claim_that_nothing_happened() {
-        let (_dir, journal) = TempJournal::new("timeout");
+        let (_dir, journal) = TempJournal::new("services-timeout");
         let results = execute(
             &machine(),
             &two_changes(),
@@ -597,7 +578,7 @@ mod tests {
 
     #[test]
     fn launch_error_is_recorded() {
-        let (_dir, journal) = TempJournal::new("launch-error");
+        let (_dir, journal) = TempJournal::new("services-launch-error");
         let results = execute(
             &machine(),
             &two_changes()[..1],
@@ -614,9 +595,9 @@ mod tests {
 
     #[test]
     fn nothing_is_launched_when_the_journal_cannot_be_written() {
-        let (dir, _) = TempJournal::new("unwritable");
-        std::fs::create_dir_all(dir.0.join("changes.jsonl")).unwrap();
-        let journal = ChangeJournal::new(dir.0.join("changes.jsonl"));
+        let (dir, _) = TempJournal::new("services-unwritable");
+        std::fs::create_dir_all(dir.file()).unwrap();
+        let journal = ChangeJournal::new(dir.file());
         let result = execute(
             &machine(),
             &two_changes(),
@@ -630,7 +611,7 @@ mod tests {
 
     #[test]
     fn nothing_is_recorded_or_launched_when_all_are_rejected_or_too_many() {
-        let (_dir, journal) = TempJournal::new("rejected");
+        let (_dir, journal) = TempJournal::new("services-rejected");
         let results = execute(
             &machine(),
             &[change("RpcSs", Automatic, Manual)],
@@ -684,7 +665,7 @@ mod tests {
 
     #[test]
     fn undo_is_linked_and_a_declined_undo_cancels_itself() {
-        let (_dir, journal) = TempJournal::new("undo");
+        let (_dir, journal) = TempJournal::new("services-undo");
         let links = |journal: &ChangeJournal| -> Vec<Option<usize>> {
             let entries = journal.read_all().unwrap();
             entries

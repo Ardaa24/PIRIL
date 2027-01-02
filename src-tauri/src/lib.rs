@@ -6,6 +6,8 @@ mod about;
 mod apps;
 mod cleanup;
 mod clock;
+mod com;
+mod debloat;
 mod elevation;
 mod error;
 mod history;
@@ -19,6 +21,7 @@ mod startup;
 mod window_background;
 mod window_theme;
 mod window_visibility;
+mod wmi;
 
 use std::sync::Arc;
 
@@ -35,6 +38,8 @@ pub fn run_elevated_task() -> Option<u32> {
         elevation::Task::CreateRestorePoint => Some(restore_point::run_elevated_task()),
         elevation::Task::ChangeServices(items) => Some(services::run_change_task(&items)),
         elevation::Task::RestoreServices(items) => Some(services::run_restore_task(&items)),
+        elevation::Task::TurnOffDebloat(ids) => Some(debloat::run_turn_off_task(&ids)),
+        elevation::Task::TurnOnDebloat(ids) => Some(debloat::run_turn_on_task(&ids)),
     }
 }
 
@@ -79,6 +84,12 @@ pub fn run() {
             services::commands::list_services,
             services::commands::preview_service_changes,
             services::commands::apply_service_changes,
+            debloat::commands::list_debloat_items,
+            debloat::commands::preview_debloat,
+            debloat::commands::apply_debloat,
+            debloat::commands::onedrive_status,
+            debloat::commands::count_online_only_files,
+            debloat::commands::open_settings_page,
             measurement::commands::measurement_report,
             measurement::commands::take_measurement,
             window_theme::set_window_theme,

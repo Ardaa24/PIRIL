@@ -160,6 +160,8 @@ const RECOMMENDED: &[Pattern] = &[
     Exact("Microsoft.GetHelp"),
     // Microsoft'un desteğini sonlandırdığı Dev Home.
     Exact("Microsoft.Windows.DevHome"),
+    // Microsoft'un belgelediği kaldırma yolu da bu paketi kaldırmaktır (#29).
+    Exact("Microsoft.Copilot"),
     // Cortana.
     Exact("Microsoft.549981C3F5F10"),
     Exact("MicrosoftTeams"),
@@ -230,6 +232,7 @@ mod tests {
         assert!(is_recommended("microsoft.getstarted"));
         assert!(is_recommended("king.com.CandyCrushSaga"));
         assert!(is_recommended("Clipchamp.Clipchamp"));
+        assert!(is_recommended("Microsoft.Copilot"));
         assert!(!is_recommended("Microsoft.WindowsCalculator"));
         assert!(!is_recommended("Microsoft.WindowsStore"));
     }

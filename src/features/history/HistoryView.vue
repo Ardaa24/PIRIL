@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import BaseButton from "../../components/ui/BaseButton.vue";
 import ConfirmDialog from "../../components/ui/ConfirmDialog.vue";
+import { GROUP_LOCATION_LABEL } from "../debloat/types";
 import RestorePointCard from "../restore-point/RestorePointCard.vue";
 import { START_TYPE_TEXT } from "../services/types";
 import HistoryRow from "./components/HistoryRow.vue";
@@ -25,6 +26,7 @@ const dialogTitle = computed(() => {
   if (!plan) return "";
   if (plan.kind === "startup") return `“${plan.itemName}” değişikliği geri alınsın mı?`;
   if (plan.kind === "service") return `“${plan.displayName}” servisi geri alınsın mı?`;
+  if (plan.kind === "debloat") return `“${plan.name}” yeniden açılsın mı?`;
   return plan.filesPresent
     ? `“${plan.displayName}” geri getirilsin mi?`
     : `“${plan.displayName}” geri getirilemiyor`;
@@ -123,6 +125,32 @@ const confirmLabel = computed(() =>
         <p class="plan__note">
           Yeniden başlatınca etkili olur. Geri alma da Pırıl'ın değişiklik kaydına yazılır.
         </p>
+      </template>
+
+      <template v-else-if="pendingPlan?.kind === 'debloat'">
+        <p v-if="pendingPlan.group === 'suggestions'">
+          Bu ayar, Pırıl'ın değiştirmesinden önceki hâline dönecek. Yönetici izni gerekmez.
+        </p>
+        <p v-else-if="pendingPlan.group === 'features'">
+          Bu özellik yeniden açılacak. Windows yönetici izni isteyecek; işlem birkaç dakika
+          sürebilir ve tamamlanması için yeniden başlatma gerekebilir.
+        </p>
+        <p v-else>Bu görev yeniden açılacak. Windows yönetici izni isteyecek.</p>
+        <p v-if="pendingPlan.reversibility === 'dataLost'">
+          Özellik geri gelir, ama kapatılırken silinen veriler geri gelmez.
+        </p>
+        <dl class="plan">
+          <dt>{{ GROUP_LOCATION_LABEL[pendingPlan.group] }}</dt>
+          <dd>{{ pendingPlan.location }}</dd>
+          <template v-for="value in pendingPlan.values" :key="value.name">
+            <dt>Değer</dt>
+            <dd>
+              {{ value.name }}: {{ value.before ?? "(yok)" }} →
+              {{ value.after ?? "(değer silinecek, açık kabul edilir)" }}
+            </dd>
+          </template>
+        </dl>
+        <p class="plan__note">Geri alma da Pırıl'ın değişiklik kaydına yazılır.</p>
       </template>
 
       <template v-else-if="pendingPlan?.kind === 'startup'">
