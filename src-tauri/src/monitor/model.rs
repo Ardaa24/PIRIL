@@ -1,7 +1,7 @@
 //! Arayüze gönderilen veri yapıları. Alan adları JSON'da camelCase olur
 //! (örn. `used_bytes` -> `usedBytes`), böylece TypeScript tarafı doğal görünür.
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -45,7 +45,6 @@ pub struct ProcessGroup {
     pub process_count: usize,
     /// Tüm sisteme göre pay, 0-100.
     pub cpu_percent: f32,
-    pub memory_bytes: u64,
 }
 
 /// Programlara göre bellek listesi.
@@ -74,12 +73,4 @@ pub enum MemoryGroupKind {
     Program,
     /// Başka programların sıkıştırılmış belleği; kapatılabilecek bir program değildir.
     Compressed,
-}
-
-/// İşlem listesinin hangi kaynağa göre sıralanacağı. Arayüzden "cpu" ya da "memory" gelir.
-#[derive(Debug, Clone, Copy, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum ProcessSort {
-    Cpu,
-    Memory,
 }
