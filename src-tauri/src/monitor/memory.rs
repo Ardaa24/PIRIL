@@ -65,7 +65,7 @@ fn read_processes() -> windows::core::Result<Vec<ProcessMemory>> {
     Ok(processes)
 }
 
-/// Sayaçlar aynı adlı işlemleri `opera`, `opera#1`, `opera#2` diye ayırır.
+/// Sayaçlar aynı adlı işlemleri `chrome`, `chrome#1`, `chrome#2` diye ayırır.
 fn program_name(instance: &str) -> &str {
     match instance.rsplit_once('#') {
         Some((name, number))
@@ -154,8 +154,8 @@ mod tests {
 
     #[test]
     fn instance_numbers_are_removed() {
-        assert_eq!(program_name("opera"), "opera");
-        assert_eq!(program_name("opera#12"), "opera");
+        assert_eq!(program_name("chrome"), "chrome");
+        assert_eq!(program_name("chrome#12"), "chrome");
         assert_eq!(program_name("C#"), "C#");
         assert_eq!(program_name("not#defteri"), "not#defteri");
         assert_eq!(program_name("#1"), "#1");
@@ -198,7 +198,7 @@ mod tests {
     fn compressed_memory_is_not_a_program() {
         let groups = group(&[
             process(1, 0, COMPRESSED_MEMORY, 20),
-            process(2, 0, "opera", 10),
+            process(2, 0, "chrome", 10),
         ]);
         assert_eq!(groups[0].kind, MemoryGroupKind::Compressed);
         assert_eq!(groups[1].kind, MemoryGroupKind::Program);
