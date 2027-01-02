@@ -8,6 +8,8 @@
 //! bu sıra hiç değişmez; Geri Al kayıtları bu kimlikle birbirine bağlar.
 
 mod change;
+#[cfg(test)]
+pub mod testing;
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufRead, BufReader, ErrorKind, Write};
@@ -120,32 +122,9 @@ impl ChangeJournal {
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
-
-    use super::{ChangeJournal, JournalChange};
+    use super::JournalChange;
+    use super::testing::TempJournal;
     use crate::cleanup::{CleanupFinishedRecord, CleanupTarget};
-
-    struct TempJournal(PathBuf);
-
-    impl TempJournal {
-        fn new(name: &str) -> (Self, ChangeJournal) {
-            let dir = std::env::temp_dir()
-                .join(format!("piril-journal-test-{}-{name}", std::process::id()));
-            let _ = std::fs::remove_dir_all(&dir);
-            let journal = ChangeJournal::new(dir.join("changes.jsonl"));
-            (Self(dir), journal)
-        }
-
-        fn file(&self) -> PathBuf {
-            self.0.join("changes.jsonl")
-        }
-    }
-
-    impl Drop for TempJournal {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
 
     fn finished(deleted_files: u64) -> JournalChange {
         JournalChange::CleanupFinished(CleanupFinishedRecord {
