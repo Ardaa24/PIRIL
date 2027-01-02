@@ -6,7 +6,32 @@
 
 Pırıl is an open source, lightweight and transparent performance tool for Windows 10/11. It shows what is using your computer's resources and helps you tidy up startup apps, temporary files, preinstalled apps and services, **always showing what it will do first** and **keeping every change reversible**.
 
-> **Status:** Early development. There is no release ready for use yet.
+> **Status:** Early development. The first release (v0.1.0) is being prepared.
+
+![Overview screen: CPU, memory and disk usage](docs/images/genel-bakis.png)
+
+![Services screen, dark theme: suggested services and what would change](docs/images/servisler.png)
+
+The interface is currently in Turkish only.
+
+## Download and install
+
+1. Download the latest `Piril_…_x64-setup.exe` from the [Releases](https://github.com/Ardaa24/PIRIL/releases) page.
+2. Run it. It does not ask for administrator rights and installs for your user only.
+
+To uninstall: Settings > Apps > Installed apps > Piril. If you tick "Delete the application data", the change log and Undo information are deleted too.
+
+**"Windows protected your PC" warning:** The installer is not code signed, because signing certificates cost money, so Windows SmartScreen may show a warning. Download the file only from the page above, check its hash first if you like, then continue with **More info > Run anyway**.
+
+**Checking the file:** Run this in PowerShell, in the folder you downloaded to. The value must match the one in `SHA256SUMS.txt` on the same page (upper or lower case does not matter).
+
+```powershell
+Get-FileHash .\Piril_*_x64-setup.exe -Algorithm SHA256
+```
+
+**Windows 10:** Pırıl's interface is drawn with Microsoft WebView2. It is preinstalled on Windows 11; if your computer does not have it, the installer downloads it from Microsoft, which needs an internet connection at that moment.
+
+There are no automatic updates; download new versions from the Releases page and install over the old one. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Privacy
 
@@ -14,7 +39,7 @@ Pırıl **never sends any data off your computer.**
 
 - No telemetry.
 - No analytics or usage statistics.
-- No network requests: no update checks, no ads, no remote configuration.
+- No network requests: no update checks, no ads, no remote configuration. (The one exception is the installer, not the app: it downloads WebView2 from Microsoft if it is missing.)
 
 This is enforced in code, not just promised: the UI's Content Security Policy (CSP) blocks connections to external hosts, and the app's permissions (Tauri capabilities) are kept as narrow as possible. The code is open, so anyone can verify this.
 

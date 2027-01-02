@@ -6,7 +6,30 @@
 
 Pırıl, Windows 10/11 için açık kaynak, hafif ve şeffaf bir performans aracıdır. Bilgisayarınızda neyin kaynak tükettiğini gösterir; başlangıç uygulamalarını, geçici dosyaları, hazır gelen uygulamaları ve servisleri **ne yapacağını önceden göstererek** ve **geri alınabilir şekilde** düzenlemenize yardım eder.
 
-> **Durum:** Erken geliştirme aşamasında... 
+> **Durum:** Erken geliştirme aşamasında. İlk sürüm (v0.1.0) hazırlanıyor.
+
+![Genel bakış ekranı: işlemci, bellek ve disk kullanımı](docs/images/genel-bakis.png)
+
+![Servisler ekranı, koyu tema: önerilen servisler ve ne değişeceği](docs/images/servisler.png)
+
+## İndirme ve kurulum
+
+1. [Releases](https://github.com/Ardaa24/PIRIL/releases) sayfasından en son `Piril_…_x64-setup.exe` dosyasını indirin.
+2. Çalıştırın. Yönetici izni istemez, yalnızca sizin kullanıcınıza kurulur.
+
+Kaldırmak için: Ayarlar > Uygulamalar > Yüklü uygulamalar > Piril. "Uygulama verilerini sil" kutusunu işaretlerseniz değişiklik kaydı ve Geri Al bilgileri de silinir.
+
+**"Windows kişisel bilgisayarınızı korudu" uyarısı:** Kurulum dosyası dijital olarak imzalı değildir, çünkü imza sertifikası ücretlidir. Bu yüzden Windows SmartScreen uyarı gösterebilir. Dosyayı yalnızca yukarıdaki sayfadan indirin ve isterseniz önce özetini denetleyin; sonra **Ek bilgi > Yine de çalıştır** ile devam edin.
+
+**Dosyayı denetleme:** PowerShell'de, dosyayı indirdiğiniz klasörde şu komutu çalıştırın. Çıkan değer, aynı sayfadaki `SHA256SUMS.txt` içindekiyle aynı olmalıdır (büyük/küçük harf fark etmez).
+
+```powershell
+Get-FileHash .\Piril_*_x64-setup.exe -Algorithm SHA256
+```
+
+**Windows 10:** Pırıl'ın arayüzü Microsoft WebView2 ile çizilir. Windows 11'de hazır gelir; bilgisayarınızda yoksa kurulum onu Microsoft'tan indirir ve o an internet gerekir.
+
+Yeni sürümler kendiliğinden yüklenmez; Releases sayfasından indirip üzerine kurabilirsiniz. Değişiklikler [CHANGELOG.md](CHANGELOG.md) dosyasındadır.
 
 ## Gizlilik
 
@@ -14,7 +37,7 @@ Pırıl **hiçbir veriyi bilgisayarınızın dışına göndermez.**
 
 - Telemetri yok.
 - Analitik ya da kullanım istatistiği yok.
-- İnternet isteği yok: güncelleme kontrolü, reklam ya da uzaktan yapılandırma yok.
+- İnternet isteği yok: güncelleme kontrolü, reklam ya da uzaktan yapılandırma yok. (Tek istisna uygulamanın değil kurulumundur: eksikse WebView2'yi Microsoft'tan indirir.)
 
 Bu bir söz olarak bırakılmıyor, kodla da güvence altına alınıyor: arayüzün içerik güvenlik politikası (CSP) dış adreslere bağlantıyı engeller ve uygulamanın izinleri (Tauri capabilities) en dar şekilde tanımlanır. Kod açık olduğu için bunu herkes doğrulayabilir.
 
