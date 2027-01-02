@@ -45,7 +45,7 @@ This is enforced in code, not just promised: the UI's Content Security Policy (C
 
 ## Safety principles
 
-Every operation that changes your system (disabling a startup item, uninstalling an app, changing how a service starts) follows these rules:
+Every operation that changes your system (disabling a startup item, uninstalling an app, changing how a service starts, turning off a Windows feature) follows these rules:
 
 1. **Dry run first:** Pırıl first shows what would happen, without changing anything.
 2. **Confirmation screen:** Nothing happens until you have seen exactly what will change and approved it.
@@ -82,7 +82,7 @@ System data is collected every 2 seconds, only while the relevant screen is open
 - [x] Service manager
 - [x] Release builds and automated publishing
 - [x] Before/after performance measurement ([#28](https://github.com/Ardaa24/PIRIL/issues/28))
-- [ ] Debloating Windows ([#29](https://github.com/Ardaa24/PIRIL/issues/29))
+- [x] Debloating Windows ([#29](https://github.com/Ardaa24/PIRIL/issues/29))
 - [ ] Background activity and RAM ([#30](https://github.com/Ardaa24/PIRIL/issues/30))
 - [ ] Performance and gaming settings ([#31](https://github.com/Ardaa24/PIRIL/issues/31))
 - [ ] Deep disk cleanup ([#32](https://github.com/Ardaa24/PIRIL/issues/32))
