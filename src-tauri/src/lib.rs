@@ -5,6 +5,7 @@ compile_error!("Pırıl yalnızca Windows için derlenir.");
 mod about;
 mod apps;
 mod cleanup;
+mod clock;
 mod elevation;
 mod error;
 mod history;

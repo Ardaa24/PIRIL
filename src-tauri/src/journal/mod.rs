@@ -13,10 +13,10 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{BufRead, BufReader, ErrorKind, Write};
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 pub use change::{JournalChange, JournalEntry};
 
+use crate::clock::unix_millis;
 use crate::error::{AppError, AppResult};
 
 pub const JOURNAL_FILE_NAME: &str = "changes.jsonl";
@@ -116,12 +116,6 @@ impl ChangeJournal {
     fn guard(&self) -> AppResult<MutexGuard<'_, ()>> {
         self.lock.lock().map_err(|_| AppError::StateUnavailable)
     }
-}
-
-fn unix_millis() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |elapsed| elapsed.as_millis() as u64)
 }
 
 #[cfg(test)]
