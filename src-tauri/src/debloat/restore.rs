@@ -3,6 +3,7 @@
 
 use super::catalog::{self, Entry};
 use super::change::{self, Change};
+use super::edge;
 use super::machine::{Machine, ThisMachine};
 use super::model::{
     DebloatChangeRecord, DebloatGroup, DebloatOutcome as Outcome, Reading, Reversibility,
@@ -19,7 +20,7 @@ pub struct DebloatRestorePlan {
     pub group: DebloatGroup,
     pub location: &'static str,
     pub reversibility: Reversibility,
-    /// `before`: şu anki değer, `after`: dönülecek değer. Yalnızca önerilerde dolu.
+    /// `before`: şu anki değer, `after`: dönülecek değer. Kayıt defteri ayarlarında dolu.
     pub values: Vec<ValueChange>,
 }
 
@@ -71,6 +72,10 @@ fn prepare(machine: &impl Machine, record: &DebloatChangeRecord) -> AppResult<Ch
     let entry = catalog::find(&record.id).ok_or(AppError::NotUndoable)?;
     let values = match entry.target {
         Target::Suggestions(names) => reversal(&machine.suggestions(false)?, names, record)?,
+        Target::EdgePolicy(name) => {
+            require_off(machine, entry)?;
+            vec![edge::change_to(name, SwitchState::On)]
+        }
         Target::Task(_) | Target::Feature(_) => {
             require_off(machine, entry)?;
             Vec::new()
@@ -265,6 +270,33 @@ mod tests {
             Some(Reading::Present(SwitchState::On))
         );
         assert_eq!(links(&journal), [Some(3)]);
+    }
+
+    #[test]
+    fn an_edge_policy_is_removed_with_admin_and_ignores_the_recorded_values() {
+        let (_dir, journal) = TempJournal::new("debloat-undo-edge");
+        let machine = FakeMachine::new(&[], &[("edge-startup-boost", SwitchState::Off)]);
+        // Kayıttaki ad değiştirilmiş olsa bile yalnızca katalogdaki değere dokunulur.
+        let tampered = record("edge-startup-boost", vec![value("Baska", Some(5))]);
+        let change = prepare(&machine, &tampered).ok().unwrap();
+        assert_eq!(
+            change.values,
+            [edge::change_to("StartupBoostEnabled", SwitchState::On)]
+        );
+
+        apply_with(&machine, &journal, 3, &tampered).unwrap();
+        assert_eq!(
+            *machine.launched.borrow(),
+            [Task::TurnOnDebloat(vec!["edge-startup-boost".into()])]
+        );
+        assert_eq!(links(&journal), [Some(3)]);
+    }
+
+    #[test]
+    fn an_edge_policy_changed_by_someone_else_is_a_conflict() {
+        let machine = FakeMachine::new(&[], &[("edge-background-mode", SwitchState::On)]);
+        let error = error(&machine, &record("edge-background-mode", Vec::new()));
+        assert!(matches!(error, Some(AppError::UndoConflict)));
     }
 
     #[test]
