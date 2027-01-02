@@ -26,6 +26,7 @@ const {
   results,
   isRemovable,
   reload,
+  openSettings,
   toggle,
   requestRemove,
   confirmRemove,
@@ -78,6 +79,12 @@ const planBytes = computed(
       </BaseButton>
     </section>
 
+    <p class="apps__lead">
+      Kalsın ama arka planda çalışmasın dediğin uygulamada “Arka plan izni”ne bas. Pırıl, Windows'un
+      o uygulamaya ait sayfasını açar; izni “Gelişmiş seçenekler” altında sen değiştirirsin. Bu
+      seçenek her uygulamada bulunmaz.
+    </p>
+
     <label class="search">
       <span class="search__label">Ara</span>
       <input
@@ -116,6 +123,7 @@ const planBytes = computed(
           :checked="selected.includes(app.familyName)"
           :disabled="!isRemovable(app) || busy"
           @toggle="toggle(app)"
+          @open-settings="openSettings(app)"
         />
       </ul>
     </section>
