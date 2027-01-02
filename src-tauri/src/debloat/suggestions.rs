@@ -152,6 +152,16 @@ pub mod testing {
 
     use super::{Result, ValueStore};
 
+    impl ValueStore for std::rc::Rc<FakeStore> {
+        fn get(&self, name: &str) -> Result<Option<u32>> {
+            (**self).get(name)
+        }
+
+        fn set(&self, name: &str, value: Option<u32>) -> Result<()> {
+            (**self).set(name, value)
+        }
+    }
+
     /// Bellekteki sahte ayar deposu.
     #[derive(Default)]
     pub struct FakeStore {
