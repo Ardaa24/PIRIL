@@ -19,7 +19,8 @@ use serde::Serialize;
 
 use crate::apps::{AppRemovedRecord, plan_app_restore, restore_app};
 use crate::debloat::{
-    DebloatChangeRecord, DebloatGroup, ValueChange, plan_debloat_restore, restore_debloat,
+    DebloatChangeRecord, DebloatGroup, Reversibility, ValueChange, plan_debloat_restore,
+    restore_debloat,
 };
 use crate::error::{AppError, AppResult};
 use crate::journal::{ChangeJournal, JournalChange, JournalEntry, StoredEntry};
@@ -73,6 +74,7 @@ pub enum UndoPlan {
         name: &'static str,
         group: DebloatGroup,
         location: &'static str,
+        reversibility: Reversibility,
         values: Vec<ValueChange>,
     },
 }
@@ -133,6 +135,7 @@ pub fn plan(journal: &ChangeJournal, id: usize) -> AppResult<UndoPlan> {
                 name: plan.name,
                 group: plan.group,
                 location: plan.location,
+                reversibility: plan.reversibility,
                 values: plan.values,
             })
         }
