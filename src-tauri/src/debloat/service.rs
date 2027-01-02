@@ -1,4 +1,4 @@
-use super::catalog;
+use super::catalog::{self, Entry};
 use super::features::Features;
 use super::model::{DebloatGroup, DebloatItem, DebloatReport, Reading, Target};
 use super::suggestions;
@@ -11,15 +11,54 @@ use crate::error::{AppError, AppResult};
 /// birkaç saniyede tamamlar; diğer gruplar onu beklememelidir.
 pub fn list_items(group: DebloatGroup) -> AppResult<DebloatReport> {
     let _com = ComScope::enter().map_err(system_error)?;
-    match group {
-        DebloatGroup::Suggestions => Ok(report(group, suggestions::read)),
-        DebloatGroup::Tasks => {
-            let tasks = Tasks::connect().map_err(system_error)?;
-            Ok(report(group, |target| tasks.read(target)))
-        }
-        DebloatGroup::Features => {
-            let features = Features::read_all().map_err(system_error)?;
-            Ok(report(group, |target| features.read(target)))
+    let source = Source::open(group).map_err(system_error)?;
+    Ok(report(group, |target| source.read(target)))
+}
+
+/// Verilen öğelerin şu anki durumu, aynı sırayla. Açılamayan kaynağın öğeleri `Unreadable`
+/// döner.
+pub fn read_entries(entries: &[&Entry]) -> Vec<Reading> {
+    let Ok(_com) = ComScope::enter() else {
+        return vec![Reading::Unreadable; entries.len()];
+    };
+    let mut sources: Vec<(DebloatGroup, Option<Source>)> = Vec::new();
+    entries
+        .iter()
+        .map(|entry| {
+            let group = entry.target.group();
+            if !sources.iter().any(|(opened, _)| *opened == group) {
+                sources.push((group, Source::open(group).ok()));
+            }
+            sources
+                .iter()
+                .find(|(opened, _)| *opened == group)
+                .and_then(|(_, source)| source.as_ref())
+                .map_or(Reading::Unreadable, |source| source.read(entry.target))
+        })
+        .collect()
+}
+
+/// Bir grubun Windows'ta okunduğu yer. Çağıran thread'de COM açık olmalıdır.
+enum Source {
+    Suggestions,
+    Tasks(Tasks),
+    Features(Features),
+}
+
+impl Source {
+    fn open(group: DebloatGroup) -> windows::core::Result<Self> {
+        Ok(match group {
+            DebloatGroup::Suggestions => Self::Suggestions,
+            DebloatGroup::Tasks => Self::Tasks(Tasks::connect()?),
+            DebloatGroup::Features => Self::Features(Features::read_all()?),
+        })
+    }
+
+    fn read(&self, target: Target) -> Reading {
+        match self {
+            Self::Suggestions => suggestions::read(target),
+            Self::Tasks(tasks) => tasks.read(target),
+            Self::Features(features) => features.read(target),
         }
     }
 }
@@ -42,7 +81,7 @@ fn report(group: DebloatGroup, read: impl Fn(Target) -> Reading) -> DebloatRepor
                 purpose: entry.purpose,
                 effect: entry.effect,
                 reversibility: entry.reversibility,
-                requires_admin: group != DebloatGroup::Suggestions,
+                requires_admin: group.requires_admin(),
                 state,
             }),
             Reading::Missing => {}
