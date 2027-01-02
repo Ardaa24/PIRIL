@@ -48,6 +48,34 @@ pub struct ProcessGroup {
     pub memory_bytes: u64,
 }
 
+/// Programlara göre bellek listesi.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MemoryReport {
+    pub memory: MemoryUsage,
+    /// En çok kullanan başta. Toplamları `memory.used_bytes`tan küçüktür: Paylaşılan bellek
+    /// ile Windows çekirdeği hiçbir programa yazılmaz.
+    pub groups: Vec<MemoryGroup>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MemoryGroup {
+    pub name: String,
+    pub kind: MemoryGroupKind,
+    pub process_count: usize,
+    /// Yalnızca bu programa ait ve şu an RAM'de olan bellek.
+    pub private_bytes: u64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum MemoryGroupKind {
+    Program,
+    /// Başka programların sıkıştırılmış belleği; kapatılabilecek bir program değildir.
+    Compressed,
+}
+
 /// İşlem listesinin hangi kaynağa göre sıralanacağı. Arayüzden "cpu" ya da "memory" gelir.
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
