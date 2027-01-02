@@ -1,12 +1,33 @@
 use std::sync::Arc;
 
+use serde::Deserialize;
 use tauri::State;
 
 use super::machine::ThisMachine;
 use super::model::{DebloatGroup, DebloatPlan, DebloatReport, DebloatResult};
+use super::onedrive::{self, OneDriveStatus, OnlineOnlyCount};
 use super::{change, service};
 use crate::error::{AppResult, run_blocking};
 use crate::journal::ChangeJournal;
+use crate::shell;
+
+/// Rehberlerin açabildiği Windows Ayarlar sayfaları. Arayüz adres değil yalnızca bu adlardan
+/// birini gönderir.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SettingsPage {
+    InstalledApps,
+    Taskbar,
+}
+
+impl SettingsPage {
+    fn address(self) -> &'static str {
+        match self {
+            Self::InstalledApps => "ms-settings:appsfeatures",
+            Self::Taskbar => "ms-settings:taskbar",
+        }
+    }
+}
 
 /// Kataloğun bir grubunu bu bilgisayardaki durumla listeler. Hiçbir şeyi değiştirmez.
 #[tauri::command]
@@ -29,4 +50,23 @@ pub async fn apply_debloat(
 ) -> AppResult<Vec<DebloatResult>> {
     let journal = Arc::clone(&journal);
     run_blocking(move || change::turn_off(&ThisMachine, &ids, &journal)).await
+}
+
+/// Hangi kişisel klasörlerin OneDrive'ın içinde durduğu. Sadece okur.
+#[tauri::command]
+pub async fn onedrive_status() -> AppResult<OneDriveStatus> {
+    run_blocking(|| Ok(onedrive::status())).await
+}
+
+/// OneDrive'da olup bu bilgisayarda olmayan dosyaların sayısı. Büyük klasörlerde saniyeler
+/// sürer; bu yüzden yalnızca kullanıcı isteyince çağrılır.
+#[tauri::command]
+pub async fn count_online_only_files() -> AppResult<OnlineOnlyCount> {
+    run_blocking(|| Ok(onedrive::count_online_only())).await
+}
+
+/// Windows Ayarlar'ın ilgili sayfasını açar; değişikliği kullanıcı orada kendisi yapar.
+#[tauri::command]
+pub async fn open_settings_page(page: SettingsPage) -> AppResult<()> {
+    run_blocking(move || shell::open(page.address())).await
 }

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-count-online-only-files"
+description = "Enables the count_online_only_files command without any pre-configured scope."
+commands.allow = ["count_online_only_files"]
+
+[[permission]]
+identifier = "deny-count-online-only-files"
+description = "Denies the count_online_only_files command without any pre-configured scope."
+commands.deny = ["count_online_only_files"]
