@@ -8,6 +8,7 @@ import type {
   SwitchState,
   ValueChange,
 } from "../debloat/types";
+import type { PerformanceOutcome, Setting, SettingValue } from "../performance/types";
 import type { ServiceChangeOutcome, StartType } from "../services/types";
 import type { StartupLocation } from "../startup/types";
 
@@ -50,6 +51,18 @@ export type HistoryEvent =
       outcome: DebloatOutcome;
       message: string | null;
     }
+  | {
+      kind: "performanceChanged";
+      setting: Setting;
+      before: SettingValue;
+      after: SettingValue;
+    }
+  | {
+      kind: "performanceChangeFailed";
+      setting: Setting;
+      outcome: PerformanceOutcome;
+      message: string | null;
+    }
   | { kind: "unknown" }
   | { kind: "unreadable" };
 
@@ -63,7 +76,7 @@ export type HistoryEntry = HistoryEvent & {
   notApplied: boolean;
 };
 
-/** Geri Al için kuru çalıştırma sonucu: başlangıç, uygulama, servis ya da yalınlaştırma. */
+/** Geri Al için kuru çalıştırma sonucu: başlangıç, uygulama, servis, yalınlaştırma ya da performans. */
 export type UndoPlan =
   | {
       kind: "startup";
@@ -103,4 +116,11 @@ export type UndoPlan =
       reversibility: Reversibility;
       /** `before`: şu anki değer, `after`: dönülecek değer. Yalnızca önerilerde dolu. */
       values: ValueChange[];
+    }
+  | {
+      kind: "performance";
+      entryId: number;
+      setting: Setting;
+      current: SettingValue;
+      restore: SettingValue;
     };

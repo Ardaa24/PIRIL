@@ -125,6 +125,16 @@ fn to_event(change: &JournalChange) -> HistoryEvent {
             outcome: record.outcome,
             message: record.message.clone(),
         },
+        JournalChange::PerformanceChanged(record) => HistoryEvent::PerformanceChanged {
+            setting: record.setting,
+            before: record.before,
+            after: record.after,
+        },
+        JournalChange::PerformanceChangeFailed(record) => HistoryEvent::PerformanceChangeFailed {
+            setting: record.setting,
+            outcome: record.outcome,
+            message: record.message.clone(),
+        },
         JournalChange::Unknown => HistoryEvent::Unknown,
     }
 }

@@ -74,9 +74,6 @@ export interface OnlineOnlyCount {
   complete: boolean;
 }
 
-/** Açılabilecek Ayarlar sayfaları; adresleri Rust tarafı bilir. */
-export type SettingsPage = "installedApps" | "taskbar";
-
 export const GROUP_TEXT: Record<DebloatGroup, { title: string; lead: string }> = {
   suggestions: {
     title: "Öneriler",

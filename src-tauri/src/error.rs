@@ -73,6 +73,12 @@ pub enum AppError {
     )]
     FeatureNotOff,
 
+    #[error("Bu ayar bu bilgisayarda değiştirilemiyor.")]
+    SettingUnavailable,
+
+    #[error("Bu ayar zaten istediğin durumda.")]
+    SettingAlreadySet,
+
     #[error("İşlem başlatıldı ama sonucu doğrulanamadı. Listeyi yenileyip kontrol et.")]
     Unverified,
 

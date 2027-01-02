@@ -22,13 +22,10 @@ const {
 
 <template>
   <div class="measurement">
-    <header>
-      <h1 class="measurement__title">Ölçüm</h1>
-      <p class="measurement__lead">
-        Yaptığın değişiklik bilgisayarı gerçekten hızlandırdı mı? Öncesini ve sonrasını ölç, yan
-        yana gör. Ölçüm hiçbir şeyi değiştirmez; sonuçlar yalnızca bu bilgisayarda kalır.
-      </p>
-    </header>
+    <p class="measurement__lead">
+      Yaptığın değişiklik bilgisayarı gerçekten hızlandırdı mı? Öncesini ve sonrasını ölç, yan
+      yana gör. Ölçüm hiçbir şeyi değiştirmez; sonuçlar yalnızca bu bilgisayarda kalır.
+    </p>
 
     <p v-if="error" class="notice notice--error" role="alert">{{ error }}</p>
 
@@ -121,23 +118,10 @@ const {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  max-width: 60rem;
-  animation: measurement-in var(--dur-slow) var(--ease-out);
-}
-
-@keyframes measurement-in {
-  from {
-    opacity: 0;
-  }
-}
-
-.measurement__title {
-  font-size: var(--text-xl);
 }
 
 .measurement__lead {
   max-width: 40rem;
-  margin-top: var(--space-2);
   color: var(--color-text-muted);
 }
 

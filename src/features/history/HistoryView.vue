@@ -3,6 +3,7 @@ import { computed } from "vue";
 import BaseButton from "../../components/ui/BaseButton.vue";
 import ConfirmDialog from "../../components/ui/ConfirmDialog.vue";
 import { GROUP_LOCATION_LABEL } from "../debloat/types";
+import { SETTING_TEXT, valueText } from "../performance/types";
 import RestorePointCard from "../restore-point/RestorePointCard.vue";
 import { START_TYPE_TEXT } from "../services/types";
 import HistoryRow from "./components/HistoryRow.vue";
@@ -27,6 +28,7 @@ const dialogTitle = computed(() => {
   if (plan.kind === "startup") return `“${plan.itemName}” değişikliği geri alınsın mı?`;
   if (plan.kind === "service") return `“${plan.displayName}” servisi geri alınsın mı?`;
   if (plan.kind === "debloat") return `“${plan.name}” yeniden açılsın mı?`;
+  if (plan.kind === "performance") return `${SETTING_TEXT[plan.setting]} geri alınsın mı?`;
   return plan.filesPresent
     ? `“${plan.displayName}” geri getirilsin mi?`
     : `“${plan.displayName}” geri getirilemiyor`;
@@ -152,6 +154,19 @@ const confirmLabel = computed(() =>
               {{ value.after ?? "(değer silinecek)" }}
             </dd>
           </template>
+        </dl>
+        <p class="plan__note">Geri alma da Pırıl'ın değişiklik kaydına yazılır.</p>
+      </template>
+
+      <template v-else-if="pendingPlan?.kind === 'performance'">
+        <p>
+          Bu ayar, Pırıl'ın değiştirmesinden önceki hâline dönecek. Yönetici izni gerekmez.
+        </p>
+        <dl class="plan">
+          <dt>Şu an</dt>
+          <dd>{{ valueText(pendingPlan.current) }}</dd>
+          <dt>Geri alınınca</dt>
+          <dd>{{ valueText(pendingPlan.restore) }}</dd>
         </dl>
         <p class="plan__note">Geri alma da Pırıl'ın değişiklik kaydına yazılır.</p>
       </template>
