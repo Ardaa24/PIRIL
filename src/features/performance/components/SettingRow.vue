@@ -19,9 +19,11 @@ defineProps<{ name: string; state?: string }>();
 <style scoped>
 .row {
   display: flex;
+  /* Dar pencerede denetim, metni sıkıştırmak yerine alta geçer. */
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-5);
+  gap: var(--space-3) var(--space-5);
   padding: var(--space-4) var(--space-5);
   border-bottom: 1px solid var(--color-line);
 }
@@ -31,6 +33,7 @@ defineProps<{ name: string; state?: string }>();
 }
 
 .row__main {
+  flex: 1 1 16rem;
   min-width: 0;
 }
 

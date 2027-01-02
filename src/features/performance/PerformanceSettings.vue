@@ -83,7 +83,7 @@ const otherPlan = computed(
         <ul class="panel">
           <SettingRow :name="SETTING_TEXT.animations" :state="switchText(report.animations)">
             <p>
-              Kapatınca pencereler daha çabuk açılıyor gibi hissettirir; ölçülür bir hız farkı
+              Kapatınca pencereler daha çabuk açılıyor gibi gelebilir; ölçülür bir hız farkı
               beklenmez. Hareketten rahatsız olanlar için bir erişilebilirlik ayarıdır, tercihine
               göre seç.
             </p>
@@ -125,7 +125,7 @@ const otherPlan = computed(
               değiştirebilirsin.
             </p>
             <template #control>
-              <BaseButton @click="openSettings('gameMode')">Oyun Modu'nu aç</BaseButton>
+              <BaseButton @click="openSettings('gameMode')">Oyun Modu ayarını aç</BaseButton>
             </template>
           </SettingRow>
           <SettingRow name="Arka planda oyun kaydı" :state="switchText(report.backgroundRecording)">
@@ -166,7 +166,7 @@ const otherPlan = computed(
         </p>
         <p class="note">
           Yönetici izni gerekmez. Değişiklik önce kayda yazılır ve Geçmiş ekranından geri
-          alınabilir. Etkisini görmek istiyorsan önce Ölçüm sekmesinden ölçüm al.
+          alınabilir.
         </p>
       </template>
     </ConfirmDialog>
