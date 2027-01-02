@@ -1,8 +1,7 @@
 import { computed, onMounted, ref, shallowRef } from "vue";
 import { toErrorMessage } from "../../core/errors";
 import { matchesSearch } from "../../core/search";
-import { createRestorePoint } from "../restore-point/api";
-import { OUTCOME_TEXT as RESTORE_OUTCOME_TEXT } from "../restore-point/types";
+import { useRestorePointGuard } from "../restore-point/useRestorePointGuard";
 import { fetchApps, previewAppRemoval, removeApps } from "./api";
 import type { AppGroup, AppPackage, RemovalPlan, RemovalResult } from "./types";
 
@@ -25,8 +24,7 @@ export function useApps() {
 
   const plan = shallowRef<RemovalPlan | null>(null);
   const preparing = ref(false);
-  const withRestorePoint = ref(true);
-  const restoreNotice = ref<string | null>(null);
+  const restorePoint = useRestorePointGuard("Uygulamalar kaldırılmadı.");
   const phase = ref<"idle" | "restorePoint" | "removing">("idle");
   const results = shallowRef<RemovalResult[] | null>(null);
 
@@ -81,7 +79,7 @@ export function useApps() {
     preparing.value = true;
     try {
       plan.value = await previewAppRemoval(selected.value);
-      restoreNotice.value = null;
+      restorePoint.reset();
       error.value = null;
     } catch (cause) {
       error.value = toErrorMessage(cause, "Kaldırma hazırlanamadı.");
@@ -90,33 +88,15 @@ export function useApps() {
     }
   }
 
-  /**
-   * Geri yükleme noktası istenip de oluşmazsa (izin verilmedi, Sistem Koruması kapalı...)
-   * kaldırma yapılmaz; pencere açık kalır ve kullanıcı bilerek noktasız devam edebilir.
-   */
-  async function ensureRestorePoint(): Promise<boolean> {
-    if (!withRestorePoint.value) return true;
-    phase.value = "restorePoint";
-    try {
-      const outcome = await createRestorePoint();
-      if (outcome === "created" || outcome === "skippedRecent" || outcome === "unverified") {
-        return true;
-      }
-      restoreNotice.value = `${RESTORE_OUTCOME_TEXT[outcome].message} Uygulamalar kaldırılmadı.`;
-    } catch (cause) {
-      restoreNotice.value = `${toErrorMessage(cause, "Geri yükleme noktası oluşturulamadı.")} Uygulamalar kaldırılmadı.`;
-    }
-    withRestorePoint.value = false;
-    phase.value = "idle";
-    return false;
-  }
-
   async function confirmRemove(): Promise<void> {
     const current = plan.value;
     if (!current || current.items.length === 0) return;
 
-    restoreNotice.value = null;
-    if (!(await ensureRestorePoint())) return;
+    phase.value = "restorePoint";
+    if (!(await restorePoint.ensure())) {
+      phase.value = "idle";
+      return;
+    }
 
     phase.value = "removing";
     try {
@@ -127,16 +107,14 @@ export function useApps() {
       error.value = toErrorMessage(cause, "Uygulamalar kaldırılamadı.");
     } finally {
       phase.value = "idle";
-      plan.value = null;
-      withRestorePoint.value = true;
+      cancelRemove();
     }
     await load();
   }
 
   function cancelRemove(): void {
     plan.value = null;
-    restoreNotice.value = null;
-    withRestorePoint.value = true;
+    restorePoint.reset();
   }
 
   function dismissResults(): void {
@@ -156,8 +134,8 @@ export function useApps() {
     selectedBytes,
     plan,
     preparing,
-    withRestorePoint,
-    restoreNotice,
+    withRestorePoint: restorePoint.wanted,
+    restoreNotice: restorePoint.notice,
     phase,
     busy,
     results,

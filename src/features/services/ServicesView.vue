@@ -3,6 +3,7 @@ import { computed } from "vue";
 import BaseButton from "../../components/ui/BaseButton.vue";
 import ConfirmDialog from "../../components/ui/ConfirmDialog.vue";
 import { formatCount } from "../../core/format";
+import RestorePointChoice from "../restore-point/RestorePointChoice.vue";
 import ServiceGroupPanel from "./components/ServiceGroupPanel.vue";
 import ServiceResults from "./components/ServiceResults.vue";
 import ServiceRow from "./components/ServiceRow.vue";
@@ -149,23 +150,15 @@ const confirmLabel = computed(() => {
           </li>
         </ul>
 
-        <label v-if="plan.items.length" class="restore">
-          <input
-            v-model="withRestorePoint"
-            class="restore__check"
-            type="checkbox"
-            :disabled="busy"
-          />
-          <span>
-            Önce geri yükleme noktası oluştur
-            <span class="restore__hint">
-              Ek güvence. Windows bu durumda iki kez yönetici izni ister: biri nokta, biri
-              servisler için.
-            </span>
-          </span>
-        </label>
-
-        <p v-if="restoreNotice" class="notice notice--error" role="alert">{{ restoreNotice }}</p>
+        <RestorePointChoice
+          v-if="plan.items.length"
+          v-model="withRestorePoint"
+          :disabled="busy"
+          :notice="restoreNotice"
+        >
+          Ek güvence. Windows bu durumda iki kez yönetici izni ister: biri nokta, biri
+          servisler için.
+        </RestorePointChoice>
 
         <p v-if="plan.items.length" class="plan__note">
           Windows yönetici izni isteyecek. Çalışan servisler durdurulmaz; değişiklik yeniden
@@ -308,27 +301,6 @@ const confirmLabel = computed(() => {
 }
 
 .plan__note {
-  font-size: var(--text-sm);
-}
-
-.restore {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  color: var(--color-text);
-  cursor: pointer;
-}
-
-.restore__check {
-  width: 1rem;
-  height: 1rem;
-  margin: 0.2rem 0 0;
-  accent-color: var(--color-accent-strong);
-}
-
-.restore__hint {
-  display: block;
-  color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
 </style>

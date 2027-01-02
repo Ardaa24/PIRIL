@@ -1,8 +1,7 @@
 import { computed, onMounted, ref, shallowRef } from "vue";
 import { toErrorMessage } from "../../core/errors";
 import { matchesSearch } from "../../core/search";
-import { createRestorePoint } from "../restore-point/api";
-import { OUTCOME_TEXT as RESTORE_OUTCOME_TEXT } from "../restore-point/types";
+import { useRestorePointGuard } from "../restore-point/useRestorePointGuard";
 import { applyServiceChanges, fetchServices, previewServiceChanges } from "./api";
 import type {
   ServiceChangePlan,
@@ -30,8 +29,7 @@ export function useServices() {
 
   const plan = shallowRef<ServiceChangePlan | null>(null);
   const preparing = ref(false);
-  const withRestorePoint = ref(true);
-  const restoreNotice = ref<string | null>(null);
+  const restorePoint = useRestorePointGuard("Servisler değiştirilmedi.");
   const phase = ref<"idle" | "restorePoint" | "applying">("idle");
   const results = shallowRef<ServiceChangeResult[] | null>(null);
 
@@ -85,34 +83,13 @@ export function useServices() {
     preparing.value = true;
     try {
       plan.value = await previewServiceChanges(selected.value);
-      restoreNotice.value = null;
+      restorePoint.reset();
       error.value = null;
     } catch (cause) {
       error.value = toErrorMessage(cause, "Değişiklik hazırlanamadı.");
     } finally {
       preparing.value = false;
     }
-  }
-
-  /**
-   * Geri yükleme noktası istenip de oluşmazsa servisler değiştirilmez; pencere açık kalır
-   * ve kullanıcı bilerek noktasız devam edebilir.
-   */
-  async function ensureRestorePoint(): Promise<boolean> {
-    if (!withRestorePoint.value) return true;
-    phase.value = "restorePoint";
-    try {
-      const outcome = await createRestorePoint();
-      if (outcome === "created" || outcome === "skippedRecent" || outcome === "unverified") {
-        return true;
-      }
-      restoreNotice.value = `${RESTORE_OUTCOME_TEXT[outcome].message} Servisler değiştirilmedi.`;
-    } catch (cause) {
-      restoreNotice.value = `${toErrorMessage(cause, "Geri yükleme noktası oluşturulamadı.")} Servisler değiştirilmedi.`;
-    }
-    withRestorePoint.value = false;
-    phase.value = "idle";
-    return false;
   }
 
   async function confirmChange(): Promise<void> {
@@ -123,8 +100,11 @@ export function useServices() {
       return;
     }
 
-    restoreNotice.value = null;
-    if (!(await ensureRestorePoint())) return;
+    phase.value = "restorePoint";
+    if (!(await restorePoint.ensure())) {
+      phase.value = "idle";
+      return;
+    }
 
     phase.value = "applying";
     let failure: string | null = null;
@@ -146,8 +126,7 @@ export function useServices() {
 
   function cancelChange(): void {
     plan.value = null;
-    restoreNotice.value = null;
-    withRestorePoint.value = true;
+    restorePoint.reset();
   }
 
   function dismissResults(): void {
@@ -166,8 +145,8 @@ export function useServices() {
     selected,
     plan,
     preparing,
-    withRestorePoint,
-    restoreNotice,
+    withRestorePoint: restorePoint.wanted,
+    restoreNotice: restorePoint.notice,
     phase,
     busy,
     results,

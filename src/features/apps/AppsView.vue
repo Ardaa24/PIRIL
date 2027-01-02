@@ -3,6 +3,7 @@ import { computed } from "vue";
 import BaseButton from "../../components/ui/BaseButton.vue";
 import ConfirmDialog from "../../components/ui/ConfirmDialog.vue";
 import { formatBytes, formatCount } from "../../core/format";
+import RestorePointChoice from "../restore-point/RestorePointChoice.vue";
 import AppRow from "./components/AppRow.vue";
 import RemovalResults from "./components/RemovalResults.vue";
 import { GROUP_TEXT, OUTCOME_TEXT } from "./types";
@@ -155,23 +156,15 @@ const planBytes = computed(
           </li>
         </ul>
 
-        <label v-if="plan.items.length" class="restore">
-          <input
-            v-model="withRestorePoint"
-            class="restore__check"
-            type="checkbox"
-            :disabled="busy"
-          />
-          <span>
-            Önce geri yükleme noktası oluştur
-            <span class="restore__hint">
-              Yönetici izni ister. Store uygulamalarını her zaman geri getirmez; asıl güvence
-              Geçmiş ekranındaki Geri Al'dır.
-            </span>
-          </span>
-        </label>
-
-        <p v-if="restoreNotice" class="notice notice--error" role="alert">{{ restoreNotice }}</p>
+        <RestorePointChoice
+          v-if="plan.items.length"
+          v-model="withRestorePoint"
+          :disabled="busy"
+          :notice="restoreNotice"
+        >
+          Yönetici izni ister. Store uygulamalarını her zaman geri getirmez; asıl güvence
+          Geçmiş ekranındaki Geri Al'dır.
+        </RestorePointChoice>
 
         <p class="plan__note">
           Her uygulama, kaldırılmadan önce Pırıl'ın değişiklik kaydına yazılır ve Geçmiş
@@ -343,27 +336,6 @@ const planBytes = computed(
 }
 
 .plan__note {
-  font-size: var(--text-sm);
-}
-
-.restore {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  color: var(--color-text);
-  cursor: pointer;
-}
-
-.restore__check {
-  width: 1rem;
-  height: 1rem;
-  margin: 0.2rem 0 0;
-  accent-color: var(--color-accent-strong);
-}
-
-.restore__hint {
-  display: block;
-  color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
 </style>
