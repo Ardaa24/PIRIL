@@ -4,6 +4,8 @@
 const RESTORE_POINT: &str = "--restore-point";
 const CHANGE_SERVICES: &str = "--change-services";
 const RESTORE_SERVICES: &str = "--restore-services";
+const DEBLOAT_OFF: &str = "--debloat-off";
+const DEBLOAT_ON: &str = "--debloat-on";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Task {
@@ -14,6 +16,10 @@ pub enum Task {
     ChangeServices(Vec<String>),
     /// Servisleri, Pırıl'ın değiştirmesinden önceki başlangıç türüne döndür.
     RestoreServices(Vec<String>),
+    /// Yalınlaştırma kataloğundaki, kimliği verilen öğeleri kapat.
+    TurnOffDebloat(Vec<String>),
+    /// Aynı öğeleri yeniden aç.
+    TurnOnDebloat(Vec<String>),
 }
 
 impl Task {
@@ -23,6 +29,8 @@ impl Task {
             Self::CreateRestorePoint => RESTORE_POINT.to_owned(),
             Self::ChangeServices(items) => format!("{CHANGE_SERVICES} {}", items.join(" ")),
             Self::RestoreServices(items) => format!("{RESTORE_SERVICES} {}", items.join(" ")),
+            Self::TurnOffDebloat(ids) => format!("{DEBLOAT_OFF} {}", ids.join(" ")),
+            Self::TurnOnDebloat(ids) => format!("{DEBLOAT_ON} {}", ids.join(" ")),
         }
     }
 
@@ -38,6 +46,8 @@ impl Task {
             [first, items @ ..] if first == RESTORE_SERVICES => {
                 Some(Self::RestoreServices(items.to_vec()))
             }
+            [first, ids @ ..] if first == DEBLOAT_OFF => Some(Self::TurnOffDebloat(ids.to_vec())),
+            [first, ids @ ..] if first == DEBLOAT_ON => Some(Self::TurnOnDebloat(ids.to_vec())),
             _ => None,
         }
     }
@@ -59,6 +69,9 @@ mod tests {
             Task::ChangeServices(Vec::new()),
             Task::RestoreServices(vec!["DiagTrack:m:a".into()]),
             Task::RestoreServices(Vec::new()),
+            Task::TurnOffDebloat(vec!["autochk-proxy".into()]),
+            Task::TurnOnDebloat(vec!["autochk-proxy".into(), "ceip-consolidator".into()]),
+            Task::TurnOffDebloat(Vec::new()),
         ] {
             assert_eq!(Task::parse(&args(&task.arguments())), Some(task));
         }
