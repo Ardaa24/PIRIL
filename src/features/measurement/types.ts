@@ -31,6 +31,7 @@ export interface MeasurementReport {
   metrics: MetricComparison[];
   afterBlock: "restartNeeded" | "fullRestartNeeded" | null;
   currentTiming: Timing;
+  missingBeforeBoots: number;
 }
 
 interface MetricText {
@@ -137,6 +138,6 @@ export const STAGE_TEXT: Record<Stage, { title: string; lead: string }> = {
   },
   done: {
     title: "Karşılaştırma hazır",
-    lead: "Açılış süresi her seferinde biraz değişir. Birkaç kez daha yeniden başlattıktan sonra yeniden ölçersen sonuç kesinleşir.",
+    lead: "Açılış süresi her seferinde biraz değişir. Birkaç kez daha yeniden başlattıktan sonra yeniden ölçersen sonuç daha güvenilir olur.",
   },
 };

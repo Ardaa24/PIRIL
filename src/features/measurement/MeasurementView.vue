@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BaseButton from "../../components/ui/BaseButton.vue";
 import ConfirmDialog from "../../components/ui/ConfirmDialog.vue";
+import { formatCount } from "../../core/format";
 import ComparisonTable from "./components/ComparisonTable.vue";
 import { STAGE_TEXT } from "./types";
 import { useMeasurement } from "./useMeasurement";
@@ -79,6 +80,15 @@ const {
       </p>
       <p v-else-if="timingWarning && !measuring" class="notice notice--warning">
         {{ timingWarning }}
+      </p>
+
+      <p
+        v-if="stage === 'empty' && report.missingBeforeBoots > 0 && !measuring"
+        class="notice notice--info num"
+      >
+        Açılış süresini karşılaştırabilmek için bilgisayarın son değişiklikten sonra
+        {{ formatCount(report.missingBeforeBoots) }} kez daha yeniden başlatılmış olması gerekir.
+        Şimdi ölçersen diğer değerler yine kaydedilir.
       </p>
 
       <template v-if="report.before">
