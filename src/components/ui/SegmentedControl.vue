@@ -8,6 +8,7 @@ import type { SegmentOption } from "./types";
 defineProps<{
   options: readonly SegmentOption<T>[];
   label: string;
+  disabled?: boolean;
 }>();
 
 const model = defineModel<T>({ required: true });
@@ -22,6 +23,7 @@ const model = defineModel<T>({ required: true });
       role="radio"
       class="segmented__item"
       :aria-checked="model === option.value"
+      :disabled="disabled"
       @click="model = option.value"
     >
       {{ option.label }}
@@ -51,7 +53,11 @@ const model = defineModel<T>({ required: true });
     color var(--dur-fast) var(--ease-out);
 }
 
-.segmented__item:hover {
+.segmented__item:disabled {
+  cursor: default;
+}
+
+.segmented__item:hover:not(:disabled) {
   color: var(--color-text);
 }
 

@@ -43,9 +43,9 @@ export const SECTIONS: readonly Section[] = [
     view: defineAsyncComponent(() => import("../features/debloat/DebloatView.vue")),
   },
   {
-    id: "measurement",
-    label: "Ölçüm",
-    view: defineAsyncComponent(() => import("../features/measurement/MeasurementView.vue")),
+    id: "performance",
+    label: "Performans",
+    view: defineAsyncComponent(() => import("../features/performance/PerformanceView.vue")),
   },
   {
     id: "history",
