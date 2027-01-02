@@ -21,6 +21,8 @@
     "allow-list-services",
     "allow-preview-service-changes",
     "allow-apply-service-changes",
+    "allow-measurement-report",
+    "allow-take-measurement",
     "allow-set-window-theme",
     "allow-app-version",
     "allow-open-about-target"

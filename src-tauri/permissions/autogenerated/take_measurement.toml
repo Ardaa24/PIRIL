@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-take-measurement"
+description = "Enables the take_measurement command without any pre-configured scope."
+commands.allow = ["take_measurement"]
+
+[[permission]]
+identifier = "deny-take-measurement"
+description = "Denies the take_measurement command without any pre-configured scope."
+commands.deny = ["take_measurement"]

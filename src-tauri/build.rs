@@ -18,6 +18,8 @@ const APP_COMMANDS: &[&str] = &[
     "list_services",
     "preview_service_changes",
     "apply_service_changes",
+    "measurement_report",
+    "take_measurement",
     "set_window_theme",
     "app_version",
     "open_about_target",
