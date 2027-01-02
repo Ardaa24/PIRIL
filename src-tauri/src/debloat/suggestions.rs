@@ -44,7 +44,7 @@ impl ValueStore for Key {
     }
 }
 
-fn is_not_found(error: &windows_result::Error) -> bool {
+pub fn is_not_found(error: &windows_result::Error) -> bool {
     error.code().0 == ERROR_FILE_NOT_FOUND.to_hresult().0
 }
 

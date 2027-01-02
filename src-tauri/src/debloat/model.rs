@@ -6,6 +6,8 @@ use serde::{Deserialize, Serialize};
 pub enum DebloatGroup {
     /// Başlat ve Ayarlar'daki öneriler: bu kullanıcının kayıt defteri değerleri.
     Suggestions,
+    /// Edge'in arka planda çalışmasına izin veren ilkeler.
+    Background,
     /// Zamanlanmış görevler.
     Tasks,
     /// İsteğe bağlı Windows özellikleri.
@@ -24,6 +26,8 @@ impl DebloatGroup {
 pub enum Target {
     /// `ContentDeliveryManager` anahtarındaki DWORD değerleri; hepsi 0 ise öğe kapalıdır.
     Suggestions(&'static [&'static str]),
+    /// Edge ilkesinin adı; değeri 0 ise izin kapalıdır.
+    EdgePolicy(&'static str),
     /// Görevin Görev Zamanlayıcı'daki tam yolu.
     Task(&'static str),
     /// Özelliğin DISM'deki adı.
@@ -34,6 +38,7 @@ impl Target {
     pub fn group(self) -> DebloatGroup {
         match self {
             Self::Suggestions(_) => DebloatGroup::Suggestions,
+            Self::EdgePolicy(_) => DebloatGroup::Background,
             Self::Task(_) => DebloatGroup::Tasks,
             Self::Feature(_) => DebloatGroup::Features,
         }
@@ -43,6 +48,7 @@ impl Target {
     pub fn location(self) -> &'static str {
         match self {
             Self::Suggestions(_) => super::suggestions::DISPLAY_PATH,
+            Self::EdgePolicy(_) => super::edge::DISPLAY_PATH,
             Self::Task(path) => path,
             Self::Feature(name) => name,
         }
@@ -124,7 +130,7 @@ pub struct PlannedDebloat {
     pub group: DebloatGroup,
     pub location: &'static str,
     pub reversibility: Reversibility,
-    /// Yalnızca önerilerde dolu; diğerleri açık ya da kapalıdır.
+    /// Kayıt defteri ayarlarında dolu; görev ve özellikler yalnızca açık ya da kapalıdır.
     pub values: Vec<ValueChange>,
 }
 

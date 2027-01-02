@@ -1,10 +1,12 @@
-//! Windows'u yalınlaştırma: öneri ayarları, telemetri görevleri ve isteğe bağlı özellikler.
+//! Windows'u yalınlaştırma: öneri ayarları, Edge'in arka plan izinleri, telemetri görevleri ve
+//! isteğe bağlı özellikler.
 //! Microsoft'un belgelemediği yöntemler bilerek eklenmez.
 
 mod catalog;
 mod change;
 pub mod commands;
 mod dism;
+mod edge;
 mod elevated;
 mod exit_code;
 mod features;
