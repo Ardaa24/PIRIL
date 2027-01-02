@@ -33,7 +33,8 @@ webview2-com = "0.39"
 # okumak ve kaldırmak için, Win32_System_Services servislerin başlangıç türü için,
 # Win32_Storage_FileSystem servis dosyasının yayıncısını (sürüm bilgisi) okumak için,
 # Win32_System_EventLog açılış süresini olay günlüğünden okumak için,
-# Win32_System_TaskScheduler zamanlanmış görevlerin durumu için.
+# Win32_System_TaskScheduler zamanlanmış görevler için, Win32_System_SystemInformation
+# System32 klasörünün güvenilir yolu için.
 windows = { version = "0.62", features = [
     "ApplicationModel",
     "Foundation",
@@ -47,6 +48,7 @@ windows = { version = "0.62", features = [
     "Win32_System_Registry",
     "Win32_System_Restore",
     "Win32_System_Services",
+    "Win32_System_SystemInformation",
     "Win32_System_TaskScheduler",
     "Win32_System_Threading",
     "Win32_System_Variant",
