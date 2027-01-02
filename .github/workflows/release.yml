@@ -1,0 +1,112 @@
+name: Sürüm
+
+on:
+  push:
+    # Sürüm etiketi: paketi derler ve TASLAK bir GitHub Release hazırlar.
+    tags:
+      - "v*"
+    # Paketlemeyi etkileyen değişikliklerde yalnızca derleme ve kurulum denemesi yapılır.
+    branches:
+      - main
+      - "adim-*"
+    paths:
+      - .github/workflows/release.yml
+      - scripts/release-notes.mjs
+      - scripts/test-installer.ps1
+      - src-tauri/Cargo.toml
+      - src-tauri/tauri.conf.json
+      - src-tauri/icons/**
+      - src-tauri/installer/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Kurulum paketi
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Dağıtılan dosya temiz derlenir; bu iş akışında bilerek önbellek kullanılmaz.
+      - name: Node.js kur
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      # Uzun derlemeden önce çalışır: etiket sürümle uyuşmuyorsa hemen durur.
+      - name: Sürüm notlarını hazırla
+        shell: bash
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          mkdir -p release
+          node scripts/release-notes.mjs ${TAG:+"$TAG"} > release/notes.md
+
+      - name: Ön yüz bağımlılıklarını kur
+        run: npm ci
+
+      - name: Rust araçlarını kur
+        run: rustup toolchain install stable --profile minimal
+
+      - name: Kurulum paketini derle
+        run: npm run tauri build -- --ci -- --locked
+
+      - name: Dosyaları ve SHA-256 özetini hazırla
+        shell: bash
+        run: |
+          cp src-tauri/target/release/bundle/nsis/*-setup.exe release/
+          cd release
+          sha256sum --text *-setup.exe > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Paketi kurup kaldırarak dene
+        shell: pwsh
+        run: |
+          $setup = Get-Item release/*-setup.exe
+          $version = $setup.Name.Split('_')[1]
+          ./scripts/test-installer.ps1 -Installer $setup.FullName -Version $version
+
+      - name: Dosyaları sonraki işe aktar
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+          retention-days: 7
+
+  draft:
+    name: Taslak yayın
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Yazma izni yalnızca burada. Bu iş repodaki kodu ya da bağımlılıkları çalıştırmaz.
+    permissions:
+      contents: write
+    steps:
+      - name: Dosyaları al
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+
+      # Yayımlama düğmesine GitHub'da proje sahibi basar.
+      - name: Taslak GitHub Release oluştur
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" --draft --verify-tag \
+            --title "Pırıl $TAG" --notes-file release/notes.md \
+            release/*-setup.exe release/SHA256SUMS.txt
