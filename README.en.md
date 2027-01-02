@@ -80,7 +80,7 @@ System data is collected every 2 seconds, only while the relevant screen is open
 - [x] Change log, Undo and restore point infrastructure
 - [x] Removing preinstalled apps (with a protected list)
 - [x] Service manager
-- [ ] Release builds and automated publishing
+- [x] Release builds and automated publishing
 
 ## Development
 
