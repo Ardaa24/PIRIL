@@ -5,8 +5,8 @@ use super::catalog::{self, Entry};
 use super::change::{self, Change};
 use super::machine::{Machine, ThisMachine};
 use super::model::{
-    DebloatChangeRecord, DebloatGroup, DebloatOutcome as Outcome, Reading, SwitchState, Target,
-    ValueChange,
+    DebloatChangeRecord, DebloatGroup, DebloatOutcome as Outcome, Reading, Reversibility,
+    SwitchState, Target, ValueChange,
 };
 use super::suggestions::ValueStore;
 use crate::error::{AppError, AppResult};
@@ -18,6 +18,7 @@ pub struct DebloatRestorePlan {
     pub name: &'static str,
     pub group: DebloatGroup,
     pub location: &'static str,
+    pub reversibility: Reversibility,
     /// `before`: şu anki değer, `after`: dönülecek değer. Yalnızca önerilerde dolu.
     pub values: Vec<ValueChange>,
 }
@@ -30,6 +31,7 @@ pub fn plan(record: &DebloatChangeRecord) -> AppResult<DebloatRestorePlan> {
         name: change.entry.name,
         group: target.group(),
         location: target.location(),
+        reversibility: change.entry.reversibility,
         values: change.values,
     })
 }
@@ -51,7 +53,7 @@ fn apply_with(
         .next()
         .ok_or(AppError::NotFound)?;
     match result.outcome {
-        Outcome::Changed => Ok(()),
+        Outcome::Changed | Outcome::PendingRestart => Ok(()),
         Outcome::Declined => Err(AppError::ElevationDeclined),
         Outcome::Unverified => Err(AppError::Unverified),
         Outcome::NotFound => Err(AppError::DebloatItemMissing),
@@ -82,8 +84,13 @@ fn prepare(machine: &impl Machine, record: &DebloatChangeRecord) -> AppResult<Ch
 }
 
 fn require_off(machine: &impl Machine, entry: &Entry) -> AppResult<()> {
+    let is_feature = entry.target.group() == DebloatGroup::Features;
     match machine.read(&[entry]).first() {
         Some(Reading::Present(SwitchState::Off)) => Ok(()),
+        // Kapatma henüz tamamlanmamış da olabilir, başkası yeniden açmış da; ayırt edilemez.
+        Some(Reading::Present(SwitchState::On) | Reading::Unreadable) if is_feature => {
+            Err(AppError::FeatureNotOff)
+        }
         // Biri Pırıl'dan sonra (örn. bir Windows güncellemesi) zaten açmış.
         Some(Reading::Present(SwitchState::On)) => Err(AppError::UndoConflict),
         Some(Reading::Missing) => Err(AppError::DebloatItemMissing),
@@ -267,5 +274,21 @@ mod tests {
         let result = apply_with(&machine, &journal, 3, &record("autochk-proxy", Vec::new()));
         assert!(matches!(result, Err(AppError::ElevationDeclined)));
         assert_eq!(links(&journal), [Some(3), Some(0)]);
+    }
+
+    #[test]
+    fn a_feature_waiting_for_a_restart_is_explained() {
+        let machine = FakeMachine::new(&[], &[("work-folders", SwitchState::On)]);
+        let error = error(&machine, &record("work-folders", Vec::new()));
+        assert!(matches!(error, Some(AppError::FeatureNotOff)));
+    }
+
+    #[test]
+    fn an_undo_that_needs_a_restart_counts_as_done() {
+        let (_dir, journal) = TempJournal::new("debloat-undo-restart");
+        let machine = FakeMachine::new(&[], &[("work-folders", SwitchState::Off)])
+            .launching(FakeLaunch::NeedsRestart);
+        apply_with(&machine, &journal, 3, &record("work-folders", Vec::new())).unwrap();
+        assert_eq!(links(&journal), [Some(3)]);
     }
 }

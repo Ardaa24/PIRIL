@@ -4,7 +4,9 @@
 mod catalog;
 mod change;
 pub mod commands;
+mod dism;
 mod elevated;
+mod exit_code;
 mod features;
 mod machine;
 mod model;
@@ -15,7 +17,7 @@ mod tasks;
 
 pub use elevated::{run_turn_off as run_turn_off_task, run_turn_on as run_turn_on_task};
 pub use model::{
-    DebloatChangeFailedRecord, DebloatChangeRecord, DebloatGroup, DebloatOutcome, SwitchState,
-    ValueChange,
+    DebloatChangeFailedRecord, DebloatChangeRecord, DebloatGroup, DebloatOutcome, Reversibility,
+    SwitchState, ValueChange,
 };
 pub use restore::{apply as restore_debloat, plan as plan_debloat_restore};
