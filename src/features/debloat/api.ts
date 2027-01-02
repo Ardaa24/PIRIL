@@ -6,7 +6,6 @@ import type {
   DebloatResult,
   OneDriveStatus,
   OnlineOnlyCount,
-  SettingsPage,
 } from "./types";
 
 /** Bir grubun bu bilgisayardaki durumu. Sadece okur; yönetici izni gerekmez. */
@@ -31,9 +30,4 @@ export function fetchOneDriveStatus(): Promise<OneDriveStatus> {
 /** Dosyaları açmadan sayar; büyük klasörlerde saniyeler sürer. */
 export function countOnlineOnlyFiles(): Promise<OnlineOnlyCount> {
   return invoke<OnlineOnlyCount>("count_online_only_files");
-}
-
-/** Windows Ayarlar'ın ilgili sayfasını açar; Pırıl orada bir şey değiştirmez. */
-export function openSettingsPage(page: SettingsPage): Promise<void> {
-  return invoke<void>("open_settings_page", { page });
 }

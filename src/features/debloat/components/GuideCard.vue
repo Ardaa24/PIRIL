@@ -2,8 +2,7 @@
 import { ref } from "vue";
 import BaseButton from "../../../components/ui/BaseButton.vue";
 import { toErrorMessage } from "../../../core/errors";
-import { openSettingsPage } from "../api";
-import type { SettingsPage } from "../types";
+import { openSettingsPage, type SettingsPage } from "../../../core/settingsPage";
 
 /** Pırıl'ın kendisinin değiştirmediği, Windows Ayarlar'da yapılan bir iş için rehber. */
 const props = defineProps<{ title: string; page: SettingsPage; buttonLabel: string }>();
