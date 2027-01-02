@@ -7,6 +7,7 @@ use crate::apps::{
     AppRemovalFailedRecord, AppRemovedRecord, AppRestoreFailedRecord, AppRestoredRecord,
 };
 use crate::cleanup::{CleanupFinishedRecord, CleanupStartedRecord};
+use crate::debloat::{DebloatChangeFailedRecord, DebloatChangeRecord};
 use crate::restore_point::RestorePointRecord;
 use crate::services::{ServiceChangeFailedRecord, ServiceStartTypeRecord};
 use crate::startup::StartupChangeRecord;
@@ -36,6 +37,10 @@ pub enum JournalChange {
     ServiceStartTypeChanged(ServiceStartTypeRecord),
     #[serde(rename = "services.startTypeChangeFailed")]
     ServiceChangeFailed(ServiceChangeFailedRecord),
+    #[serde(rename = "debloat.changed")]
+    DebloatChanged(DebloatChangeRecord),
+    #[serde(rename = "debloat.changeFailed")]
+    DebloatChangeFailed(DebloatChangeFailedRecord),
     /// Bu sürümün tanımadığı tür (örn. daha yeni bir Pırıl'ın yazdığı). Asla yazılmaz;
     /// okurken `JournalEntry::parse` üretir.
     #[serde(skip)]
@@ -51,13 +56,15 @@ impl JournalChange {
             | Self::AppRemoved(_)
             | Self::AppRestored(_)
             | Self::ServiceStartTypeChanged(_)
+            | Self::DebloatChanged(_)
             | Self::Unknown => true,
             Self::CleanupStarted(_)
             | Self::CleanupFinished(_)
             | Self::RestorePointCreated(_)
             | Self::AppRemovalFailed(_)
             | Self::AppRestoreFailed(_)
-            | Self::ServiceChangeFailed(_) => false,
+            | Self::ServiceChangeFailed(_)
+            | Self::DebloatChangeFailed(_) => false,
         }
     }
 }
