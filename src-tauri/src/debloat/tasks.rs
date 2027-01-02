@@ -1,6 +1,6 @@
 //! Zamanlanmış görevler: Windows'un Görev Zamanlayıcı COM arayüzü.
 
-use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND};
+use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, VARIANT_BOOL};
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
 use windows::Win32::System::TaskScheduler::{ITaskFolder, ITaskService, TaskScheduler};
 use windows::Win32::System::Variant::VARIANT;
@@ -48,5 +48,11 @@ impl Tasks {
             }
             Err(_) => Reading::Unreadable,
         }
+    }
+
+    /// Görevi açar ya da devre dışı bırakır; görev silinmez. Yönetici izni ister.
+    pub fn write(&self, path: &str, state: SwitchState) -> Result<()> {
+        let enabled = VARIANT_BOOL::from(state == SwitchState::On);
+        unsafe { self.root.GetTask(&BSTR::from(path))?.SetEnabled(enabled) }
     }
 }
