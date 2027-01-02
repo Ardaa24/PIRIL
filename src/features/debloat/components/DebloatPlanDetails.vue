@@ -6,6 +6,7 @@ import { DEBLOAT_OUTCOME_TEXT, type DebloatPlan } from "../types";
 const props = defineProps<{ plan: DebloatPlan }>();
 
 const hasFeatures = computed(() => props.plan.items.some((item) => item.group === "features"));
+const hasEdge = computed(() => props.plan.items.some((item) => item.group === "background"));
 const needsAdmin = computed(() => props.plan.items.some((item) => item.group !== "suggestions"));
 const losesData = computed(() => props.plan.items.some((item) => item.reversibility === "dataLost"));
 </script>
@@ -23,6 +24,11 @@ const losesData = computed(() => props.plan.items.some((item) => item.reversibil
 
   <p v-if="losesData" class="plan__warn">
     Recall'un kayıtlı anlık görüntüleri silinebilir. Silinenler Geri Al ile geri gelmez.
+  </p>
+
+  <p v-if="hasEdge" class="plan__side-effect">
+    Edge'deki ilgili ayarlar kilitlenir ve “kuruluşunuz tarafından yönetiliyor” yazısı çıkabilir.
+    En geç bilgisayar yeniden başlayınca etkili olur. Geri Al bunların hepsini kaldırır.
   </p>
 
   <ul v-if="plan.rejected.length" class="plan plan--muted">
@@ -85,6 +91,7 @@ const losesData = computed(() => props.plan.items.some((item) => item.reversibil
   font-size: var(--text-sm);
 }
 
+.plan__side-effect,
 .plan__note {
   font-size: var(--text-sm);
 }

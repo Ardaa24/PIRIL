@@ -2,7 +2,7 @@
 
 export type SwitchState = "on" | "off";
 
-export type DebloatGroup = "suggestions" | "tasks" | "features";
+export type DebloatGroup = "suggestions" | "background" | "tasks" | "features";
 
 /** `dataLost`: özellik geri açılır ama onunla silinen veriler geri gelmez. */
 export type Reversibility = "full" | "dataLost";
@@ -82,6 +82,10 @@ export const GROUP_TEXT: Record<DebloatGroup, { title: string; lead: string }> =
     title: "Öneriler",
     lead: "Başlat'ta ve Ayarlar'da gösterilen tanıtımlar ve ipuçları. Yalnızca senin kullanıcın için değişir, yönetici izni gerekmez.",
   },
+  background: {
+    title: "Edge arka planda",
+    lead: "Edge'i kullanmadığın sırada çalışmasına izin veren ayarlar. Tüm kullanıcılar için değişir, yönetici izni ister. Edge'in ayarlar sayfasında “kuruluşunuz tarafından yönetiliyor” yazısı çıkabilir; bunun nedeni bu ayardır.",
+  },
   tasks: {
     title: "Veri gönderen görevler",
     lead: "Windows'un arka planda çalıştırıp Microsoft'a bilgi gönderen görevleri. Görev silinmez, yalnızca devre dışı bırakılır. Yönetici izni ister.",
@@ -101,13 +105,21 @@ export const PERSONAL_FOLDER_TEXT: Record<PersonalFolder, string> = {
 /** Kime etki ettiği: öneriler kişisel ayardır, diğerleri tüm bilgisayarı etkiler. */
 export const GROUP_SCOPE_TEXT: Record<DebloatGroup, string> = {
   suggestions: "Öneriler · Sadece bu kullanıcı için",
+  background: "Edge ilkesi · Tüm bilgisayar için",
   tasks: "Zamanlanmış görev · Tüm bilgisayar için",
   features: "Windows özelliği · Tüm bilgisayar için · Yeniden başlatma gerekebilir",
 };
 
+/** Edge ilkesi yokken karar Edge'in kendi ayarındadır; "Açık" demek yanlış olurdu. */
+export function stateText(item: Pick<DebloatItem, "group" | "state">): string {
+  if (item.group === "background") return item.state === "on" ? "İzin var" : "Engellendi";
+  return item.state === "on" ? "Açık" : "Kapalı";
+}
+
 /** Onay pencerelerinde öğenin Windows'taki yerinin başlığı. */
 export const GROUP_LOCATION_LABEL: Record<DebloatGroup, string> = {
   suggestions: "Kayıt defteri",
+  background: "Kayıt defteri",
   tasks: "Görev",
   features: "Özellik",
 };
