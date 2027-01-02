@@ -1,6 +1,7 @@
 import { formatBytes, formatCount } from "../../core/format";
 import { OUTCOME_TEXT } from "../apps/types";
 import { TARGET_TEXT } from "../cleanup/types";
+import { DEBLOAT_OUTCOME_TEXT } from "../debloat/types";
 import { SERVICE_OUTCOME_TEXT, START_TYPE_TEXT } from "../services/types";
 import { LOCATION_LABELS } from "../startup/types";
 import type { HistoryEntry } from "./types";
@@ -72,6 +73,21 @@ export function describeEntry(entry: HistoryEntry): EntryText {
             ? `“${entry.displayName}” servisinin sonucu doğrulanamadı`
             : `“${entry.displayName}” servisi değiştirilemedi`,
         detail: SERVICE_OUTCOME_TEXT[entry.outcome] + (entry.message ? ` · ${entry.message}` : ""),
+      };
+    case "debloatChanged":
+      return {
+        title: `“${entry.name}” ${entry.state === "off" ? "kapatıldı" : "yeniden açıldı"}`,
+        detail:
+          (entry.undoOf !== null ? "Önceki bir değişikliğin geri alınması · " : "") +
+          "Yalınlaştırma · Sadece bu kullanıcı için",
+      };
+    case "debloatChangeFailed":
+      return {
+        title:
+          entry.outcome === "unverified"
+            ? `“${entry.name}” değişikliğinin sonucu doğrulanamadı`
+            : `“${entry.name}” değiştirilemedi`,
+        detail: DEBLOAT_OUTCOME_TEXT[entry.outcome] + (entry.message ? ` · ${entry.message}` : ""),
       };
     case "unknown":
       return {

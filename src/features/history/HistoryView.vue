@@ -25,6 +25,7 @@ const dialogTitle = computed(() => {
   if (!plan) return "";
   if (plan.kind === "startup") return `“${plan.itemName}” değişikliği geri alınsın mı?`;
   if (plan.kind === "service") return `“${plan.displayName}” servisi geri alınsın mı?`;
+  if (plan.kind === "debloat") return `“${plan.name}” yeniden açılsın mı?`;
   return plan.filesPresent
     ? `“${plan.displayName}” geri getirilsin mi?`
     : `“${plan.displayName}” geri getirilemiyor`;
@@ -123,6 +124,22 @@ const confirmLabel = computed(() =>
         <p class="plan__note">
           Yeniden başlatınca etkili olur. Geri alma da Pırıl'ın değişiklik kaydına yazılır.
         </p>
+      </template>
+
+      <template v-else-if="pendingPlan?.kind === 'debloat'">
+        <p>Bu ayar, Pırıl'ın değiştirmesinden önceki hâline dönecek. Yönetici izni gerekmez.</p>
+        <dl class="plan">
+          <dt>Kayıt defteri</dt>
+          <dd>{{ pendingPlan.registryPath }}</dd>
+          <template v-for="value in pendingPlan.values" :key="value.name">
+            <dt>Değer</dt>
+            <dd>
+              {{ value.name }}: {{ value.before ?? "(yok)" }} →
+              {{ value.after ?? "(değer silinecek, açık kabul edilir)" }}
+            </dd>
+          </template>
+        </dl>
+        <p class="plan__note">Geri alma da Pırıl'ın değişiklik kaydına yazılır.</p>
       </template>
 
       <template v-else-if="pendingPlan?.kind === 'startup'">

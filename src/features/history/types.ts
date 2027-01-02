@@ -1,6 +1,7 @@
 /** Rust tarafındaki `history::model` yapılarının TypeScript karşılıkları. */
 import type { RemovalOutcome } from "../apps/types";
 import type { CleanupTarget } from "../cleanup/types";
+import type { DebloatOutcome, SwitchState, ValueChange } from "../debloat/types";
 import type { ServiceChangeOutcome, StartType } from "../services/types";
 import type { StartupLocation } from "../startup/types";
 
@@ -36,6 +37,13 @@ export type HistoryEvent =
       outcome: ServiceChangeOutcome;
       message: string | null;
     }
+  | { kind: "debloatChanged"; name: string; state: SwitchState }
+  | {
+      kind: "debloatChangeFailed";
+      name: string;
+      outcome: DebloatOutcome;
+      message: string | null;
+    }
   | { kind: "unknown" }
   | { kind: "unreadable" };
 
@@ -49,7 +57,7 @@ export type HistoryEntry = HistoryEvent & {
   notApplied: boolean;
 };
 
-/** Geri Al için kuru çalıştırma sonucu: başlangıç, uygulama ya da servis. */
+/** Geri Al için kuru çalıştırma sonucu: başlangıç, uygulama, servis ya da yalınlaştırma. */
 export type UndoPlan =
   | {
       kind: "startup";
@@ -79,4 +87,12 @@ export type UndoPlan =
       name: string;
       current: StartType;
       restore: StartType;
+    }
+  | {
+      kind: "debloat";
+      entryId: number;
+      name: string;
+      registryPath: string;
+      /** `before`: şu anki değer, `after`: dönülecek değer. */
+      values: ValueChange[];
     };
