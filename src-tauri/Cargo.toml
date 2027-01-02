@@ -31,7 +31,8 @@ webview2-com = "0.39"
 # Sadece gereken parçalar açılır: Win32_* geri yükleme noktası ve pencere işleri için,
 # ApplicationModel / Management_Deployment / Foundation* hazır uygulamaları (Appx)
 # okumak ve kaldırmak için, Win32_System_Services servislerin başlangıç türü için,
-# Win32_Storage_FileSystem servis dosyasının yayıncısını (sürüm bilgisi) okumak için.
+# Win32_Storage_FileSystem servis dosyasının yayıncısını (sürüm bilgisi) okumak için,
+# Win32_System_EventLog açılış süresini olay günlüğünden okumak için.
 windows = { version = "0.62", features = [
     "ApplicationModel",
     "Foundation",
@@ -40,6 +41,7 @@ windows = { version = "0.62", features = [
     "Win32_Security",
     "Win32_Storage_FileSystem",
     "Win32_System_Com",
+    "Win32_System_EventLog",
     "Win32_System_Ole",
     "Win32_System_Registry",
     "Win32_System_Restore",

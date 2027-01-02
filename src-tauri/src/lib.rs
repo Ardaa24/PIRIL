@@ -10,6 +10,9 @@ mod elevation;
 mod error;
 mod history;
 mod journal;
+// Komutlar eklenene kadar (#35) yalnızca testler kullanıyor.
+#[cfg_attr(not(test), expect(dead_code))]
+mod measurement;
 mod monitor;
 mod restore_point;
 mod services;
