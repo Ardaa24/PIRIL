@@ -155,6 +155,11 @@ pub fn entries() -> impl Iterator<Item = &'static Entry> {
     CATALOG.iter().filter(|entry| !is_protected(entry.target))
 }
 
+/// Kimliği verilen öğe; dokunulmaz listeye takılan bulunmaz.
+pub fn find(id: &str) -> Option<&'static Entry> {
+    entries().find(|entry| entry.id == id)
+}
+
 pub fn is_protected(target: Target) -> bool {
     match target {
         Suggestions(_) => false,
