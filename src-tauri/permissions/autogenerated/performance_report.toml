@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-performance-report"
+description = "Enables the performance_report command without any pre-configured scope."
+commands.allow = ["performance_report"]
+
+[[permission]]
+identifier = "deny-performance-report"
+description = "Denies the performance_report command without any pre-configured scope."
+commands.deny = ["performance_report"]

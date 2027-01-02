@@ -26,6 +26,7 @@ const APP_COMMANDS: &[&str] = &[
     "onedrive_status",
     "count_online_only_files",
     "open_settings_page",
+    "performance_report",
     "measurement_report",
     "take_measurement",
     "set_window_theme",

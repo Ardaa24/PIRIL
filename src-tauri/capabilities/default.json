@@ -29,6 +29,7 @@
     "allow-onedrive-status",
     "allow-count-online-only-files",
     "allow-open-settings-page",
+    "allow-performance-report",
     "allow-measurement-report",
     "allow-take-measurement",
     "allow-set-window-theme",
