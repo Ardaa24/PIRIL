@@ -42,7 +42,7 @@ pub enum Reversibility {
     DataLost,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum SwitchState {
     On,
@@ -80,4 +80,79 @@ pub struct DebloatReport {
     pub items: Vec<DebloatItem>,
     /// En az bir öğe okunamadıysa `true`; liste eksik olabilir.
     pub incomplete: bool,
+}
+
+/// Kayıt defterindeki bir DWORD değerinin değişimi. `None`: değer yok / silinecek.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ValueChange {
+    pub name: String,
+    pub before: Option<u32>,
+    pub after: Option<u32>,
+}
+
+/// Kuru çalıştırma sonucu: Onaylanırsa tam olarak neyin değişeceği.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DebloatPlan {
+    pub items: Vec<PlannedDebloat>,
+    /// İstenip de değiştirilmeyecek olanlar, nedeniyle.
+    pub rejected: Vec<DebloatResult>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlannedDebloat {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub registry_path: &'static str,
+    pub values: Vec<ValueChange>,
+}
+
+/// Bir öğeyi kapatmanın ya da geri açmanın sonucu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DebloatOutcome {
+    Changed,
+    /// Zaten kapalı.
+    AlreadyOff,
+    /// Katalogda ya da bu Windows'ta yok.
+    NotFound,
+    /// Windows değişikliği yapmadı; öğe eski hâlinde.
+    Failed,
+    /// Değişiklik yarım kalmış olabilir.
+    Unverified,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DebloatResult {
+    pub id: String,
+    /// Öğe bulunamadıysa kimliği.
+    pub name: String,
+    pub outcome: DebloatOutcome,
+    pub message: Option<String>,
+}
+
+/// `debloat.changed` kaydı: Değişiklikten ÖNCE yazılır. Geri Al `before` değerlerine döner.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DebloatChangeRecord {
+    pub id: String,
+    pub name: String,
+    /// Değişiklikten sonraki durum: kapatmada `Off`, geri almada `On`.
+    pub state: SwitchState,
+    pub values: Vec<ValueChange>,
+}
+
+/// `debloat.changeFailed` kaydı: Önceden yazılan değişiklik gerçekleşmedi.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DebloatChangeFailedRecord {
+    /// Gerçekleşmeyen değişikliğin kayıt kimliği.
+    pub change_id: usize,
+    pub id: String,
+    pub name: String,
+    pub outcome: DebloatOutcome,
+    pub message: Option<String>,
 }
