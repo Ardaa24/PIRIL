@@ -2,6 +2,7 @@ import { formatBytes, formatCount } from "../../core/format";
 import { OUTCOME_TEXT } from "../apps/types";
 import { TARGET_TEXT } from "../cleanup/types";
 import { DEBLOAT_OUTCOME_TEXT, GROUP_SCOPE_TEXT } from "../debloat/types";
+import { PERFORMANCE_OUTCOME_TEXT, SETTING_TEXT, valueText } from "../performance/types";
 import { SERVICE_OUTCOME_TEXT, START_TYPE_TEXT } from "../services/types";
 import { LOCATION_LABELS } from "../startup/types";
 import type { HistoryEntry } from "./types";
@@ -88,6 +89,22 @@ export function describeEntry(entry: HistoryEntry): EntryText {
             ? `“${entry.name}” değişikliğinin sonucu doğrulanamadı`
             : `“${entry.name}” değiştirilemedi`,
         detail: DEBLOAT_OUTCOME_TEXT[entry.outcome] + (entry.message ? ` · ${entry.message}` : ""),
+      };
+    case "performanceChanged":
+      return {
+        title: `${SETTING_TEXT[entry.setting]}: ${valueText(entry.before)} → ${valueText(entry.after)}`,
+        detail:
+          (entry.undoOf !== null ? "Önceki bir değişikliğin geri alınması · " : "") +
+          "Performans ayarı",
+      };
+    case "performanceChangeFailed":
+      return {
+        title:
+          entry.outcome === "unverified"
+            ? `${SETTING_TEXT[entry.setting]}: sonuç doğrulanamadı`
+            : `${SETTING_TEXT[entry.setting]} değiştirilemedi`,
+        detail:
+          PERFORMANCE_OUTCOME_TEXT[entry.outcome] + (entry.message ? ` · ${entry.message}` : ""),
       };
     case "unknown":
       return {
