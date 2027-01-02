@@ -5,17 +5,13 @@
 //! kullanıcının ayarına yazılırdı.
 
 use super::catalog::{self, Entry};
+use super::dism::{self, Applied};
+use super::exit_code::{self, INVALID_REQUEST, UNREADABLE};
 use super::model::{Reading, SwitchState, Target};
 use super::service;
 use super::tasks::Tasks;
 use crate::com::ComScope;
-
-/// Görev tamamlandı. Tek tek sonuçları ana uygulama yeniden okuyarak görür.
-const DONE: u32 = 0;
-/// Windows'a ulaşılamadı; hiçbir şey değişmedi.
-const UNREADABLE: u32 = 1;
-/// İstek bozuktu; hiçbir şey değişmedi.
-const INVALID_REQUEST: u32 = 2;
+use crate::error::{AppError, AppResult};
 
 pub fn run_turn_off(ids: &[String]) -> u32 {
     run(ids, SwitchState::Off)
@@ -33,40 +29,41 @@ fn run(ids: &[String], state: SwitchState) -> u32 {
         return UNREADABLE;
     };
     let readings = service::read_entries(&entries);
-    for entry in needing_change(&entries, &readings, state) {
-        // Başarısız olan diğerlerini durdurmaz.
-        let _ = write(entry.target, state);
-    }
-    DONE
+    let restart: Vec<bool> = entries
+        .iter()
+        .zip(readings)
+        .map(|(entry, reading)| {
+            // Başarısız olan diğerlerini durdurmaz; ana uygulama onu yeniden okuyunca görür.
+            needs_change(reading, state)
+                && matches!(write(entry.target, state), Ok(Applied::AfterRestart))
+        })
+        .collect();
+    exit_code::done(&restart)
 }
 
 /// Kimlikleri katalogdan bulur. Biri bile tanınmıyorsa ya da yönetici işi değilse tüm istek
 /// reddedilir.
 fn resolve(ids: &[String]) -> Option<Vec<&'static Entry>> {
     ids.iter()
-        .map(|id| catalog::find(id).filter(|entry| matches!(entry.target, Target::Task(_))))
+        .map(|id| catalog::find(id).filter(|entry| entry.target.group().requires_admin()))
         .collect::<Option<Vec<_>>>()
-        .filter(|entries| !entries.is_empty())
+        .filter(|entries| (1..=exit_code::MAX_ITEMS).contains(&entries.len()))
 }
 
-/// Var olan ve istenen durumda olmayan öğeler.
-fn needing_change(
-    entries: &[&'static Entry],
-    readings: &[Reading],
-    state: SwitchState,
-) -> Vec<&'static Entry> {
-    entries
-        .iter()
-        .zip(readings)
-        .filter(|(_, reading)| matches!(reading, Reading::Present(now) if *now != state))
-        .map(|(entry, _)| *entry)
-        .collect()
+/// Öğe var ve istenen durumda değil mi?
+fn needs_change(reading: Reading, state: SwitchState) -> bool {
+    matches!(reading, Reading::Present(now) if now != state)
 }
 
-fn write(target: Target, state: SwitchState) -> windows::core::Result<()> {
+fn write(target: Target, state: SwitchState) -> AppResult<Applied> {
     match target {
-        Target::Task(path) => Tasks::connect()?.write(path, state),
-        Target::Suggestions(_) | Target::Feature(_) => Ok(()),
+        Target::Task(path) => Tasks::connect()
+            .and_then(|tasks| tasks.write(path, state))
+            .map(|()| Applied::Now)
+            .map_err(|error| AppError::System(error.message())),
+        Target::Feature(name) => dism::switch_feature(name, state),
+        // `resolve` önerileri zaten eler.
+        Target::Suggestions(_) => Err(AppError::Locked),
     }
 }
 
@@ -87,6 +84,8 @@ mod tests {
                 &["yok"][..],
                 &["autochk-proxy", "yok"][..],
                 &["windows-tips"][..],
+                &["work-folders", "windows-tips"][..],
+                &["VirtualMachinePlatform"][..],
                 &[r"\Microsoft\Windows\Defrag\ScheduledDefrag"][..],
             ] {
                 assert_eq!(run(&ids(request)), INVALID_REQUEST, "{request:?}");
@@ -96,24 +95,16 @@ mod tests {
 
     #[test]
     fn only_present_items_in_the_other_state_change() {
-        let entries = resolve(&ids(&[
-            "ceip-consolidator",
-            "autochk-proxy",
-            "error-report-queue",
-        ]))
-        .unwrap();
-        let readings = [
-            Reading::Present(SwitchState::On),
-            Reading::Present(SwitchState::Off),
-            Reading::Missing,
-        ];
-        let changing = |state| -> Vec<&str> {
-            needing_change(&entries, &readings, state)
-                .iter()
-                .map(|entry| entry.id)
-                .collect()
-        };
-        assert_eq!(changing(SwitchState::Off), ["ceip-consolidator"]);
-        assert_eq!(changing(SwitchState::On), ["autochk-proxy"]);
+        use SwitchState::{Off, On};
+        assert!(needs_change(Reading::Present(On), Off));
+        assert!(!needs_change(Reading::Present(Off), Off));
+        assert!(!needs_change(Reading::Missing, Off));
+        assert!(!needs_change(Reading::Unreadable, On));
+    }
+
+    #[test]
+    fn tasks_and_features_are_accepted_together() {
+        let entries = resolve(&ids(&["autochk-proxy", "work-folders"])).unwrap();
+        assert_eq!(entries.len(), 2);
     }
 }
