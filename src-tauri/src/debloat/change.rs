@@ -1,36 +1,41 @@
-//! Önerileri kapatma: kuru çalıştırma (plan) ve onaylanan planın uygulanması.
+//! Öğeleri kapatma: kuru çalıştırma (plan) ve onaylanan planın uygulanması.
 //!
 //! Kurallar:
-//! - Arayüz yalnızca kimlik gönderir; hangi değerin yazılacağı her zaman katalogdan gelir.
+//! - Arayüz yalnızca kimlik gönderir; neyin değişeceği her zaman katalogdan gelir.
 //! - Tüm değişiklikler uygulanmadan ÖNCE kayda yazılır. Biri yazılamazsa hiçbiri yapılmaz.
-//! - Başarı, değerler yeniden okunarak anlaşılır.
+//! - Öneriler bu süreçte, yönetici isteyen öğeler tek bir UAC onayıyla değiştirilir.
+//! - Sonuç, yönetici kopyasının sözüne göre değil, durum yeniden okunarak belirlenir.
 
 use std::collections::HashSet;
 
 use super::catalog::{self, Entry};
+use super::machine::Machine;
 use super::model::{
     DebloatChangeFailedRecord, DebloatChangeRecord, DebloatOutcome as Outcome, DebloatPlan,
-    DebloatResult, PlannedDebloat, SwitchState, Target, ValueChange,
+    DebloatResult, PlannedDebloat, Reading, SwitchState, Target, ValueChange,
 };
-use super::suggestions::{self, ValueStore};
-use crate::error::AppResult;
+use super::suggestions;
+use crate::elevation::{Launch, Task};
+use crate::error::{AppError, AppResult};
 use crate::journal::{ChangeJournal, JournalChange};
 
 struct Prepared {
     entry: &'static Entry,
+    /// Yalnızca önerilerde dolu.
     values: Vec<ValueChange>,
 }
 
 /// Hiçbir şeyi değiştirmez; onaylanırsa neyin değişeceğini döndürür.
-pub fn plan(store: &impl ValueStore, ids: &[String]) -> DebloatPlan {
-    let (prepared, rejected) = prepare(store, ids);
+pub fn plan(machine: &impl Machine, ids: &[String]) -> DebloatPlan {
+    let (prepared, rejected) = prepare(machine, ids);
     DebloatPlan {
         items: prepared
             .into_iter()
             .map(|item| PlannedDebloat {
                 id: item.entry.id,
                 name: item.entry.name,
-                registry_path: suggestions::DISPLAY_PATH,
+                group: item.entry.target.group(),
+                location: item.entry.target.location(),
                 values: item.values,
             })
             .collect(),
@@ -40,93 +45,188 @@ pub fn plan(store: &impl ValueStore, ids: &[String]) -> DebloatPlan {
 
 /// Seçilen öğeleri kapatır. Bir öğenin başarısızlığı diğerlerini durdurmaz.
 pub fn turn_off(
-    store: &impl ValueStore,
+    machine: &impl Machine,
     ids: &[String],
     journal: &ChangeJournal,
 ) -> AppResult<Vec<DebloatResult>> {
-    let (prepared, mut results) = prepare(store, ids);
-    let records: Vec<DebloatChangeRecord> = prepared
+    let (prepared, mut results) = prepare(machine, ids);
+    let changes = prepared
         .into_iter()
-        .map(|item| DebloatChangeRecord {
-            id: item.entry.id.to_owned(),
-            name: item.entry.name.to_owned(),
+        .map(|item| Change {
+            entry: item.entry,
             state: SwitchState::Off,
             values: item.values,
         })
         .collect();
 
-    results.extend(apply(store, records, None, journal)?);
+    results.extend(apply(machine, changes, None, journal)?);
     Ok(results)
 }
 
-/// Önce hepsini kayda yazar, sonra değerleri değiştirir. `undo_of` doluysa bu, o kaydın
-/// geri alınmasıdır.
+/// Uygulanacak, denetlenmiş bir değişiklik.
+pub struct Change {
+    pub entry: &'static Entry,
+    /// Değişiklikten sonraki durum.
+    pub state: SwitchState,
+    pub values: Vec<ValueChange>,
+}
+
+/// Önce hepsini kayda yazar, sonra değiştirir. `undo_of` doluysa bu, o kaydın geri
+/// alınmasıdır. Tüm değişiklikler aynı yönde (hepsi kapatma ya da hepsi açma) olmalıdır.
 pub fn apply(
-    store: &impl ValueStore,
-    records: Vec<DebloatChangeRecord>,
+    machine: &impl Machine,
+    changes: Vec<Change>,
     undo_of: Option<usize>,
     journal: &ChangeJournal,
 ) -> AppResult<Vec<DebloatResult>> {
     let log = Log { journal, undo_of };
-    let recorded = log.record_all(records)?;
-
-    Ok(recorded
+    let (admin, user): (Vec<_>, Vec<_>) = log
+        .record_all(changes)?
         .into_iter()
-        .map(
-            |(change_id, record)| match suggestions::write(store, &record.values) {
-                Ok(()) => result(&record.id, &record.name, Outcome::Changed, None),
-                // Değerler yarım kalmış olabilir: kayıt geri alınabilir kalsın. Geri almada
-                // ise tersi: deneme "olmadı" sayılır ki asıl kayıt yeniden denenebilsin.
-                Err(error) if !error.rolled_back && undo_of.is_none() => result(
-                    &record.id,
-                    &record.name,
-                    Outcome::Unverified,
-                    Some(error.message),
-                ),
-                Err(error) => {
-                    let outcome = if error.rolled_back {
-                        Outcome::Failed
-                    } else {
-                        Outcome::Unverified
-                    };
-                    log.fail(change_id, &record, outcome, Some(error.message))
-                }
-            },
-        )
-        .collect())
+        .partition(|recorded| recorded.change.entry.target.group().requires_admin());
+
+    let mut results = apply_suggestions(machine, &user, &log);
+    results.extend(apply_elevated(machine, &admin, &log));
+    Ok(results)
 }
 
-/// İstenen kimlikleri katalogla ve güncel değerlerle eşleştirir.
-fn prepare(store: &impl ValueStore, ids: &[String]) -> (Vec<Prepared>, Vec<DebloatResult>) {
-    let mut prepared = Vec::new();
+fn apply_suggestions(
+    machine: &impl Machine,
+    recorded: &[Recorded],
+    log: &Log,
+) -> Vec<DebloatResult> {
+    if recorded.is_empty() {
+        return Vec::new();
+    }
+    let store = match machine.suggestions(true) {
+        Ok(store) => store,
+        Err(error) => return log.finish_all(recorded, Outcome::Failed, Some(error.to_string())),
+    };
+    recorded
+        .iter()
+        .map(
+            |item| match suggestions::write(&store, &item.change.values) {
+                Ok(()) => log.finish(item, Outcome::Changed, None),
+                Err(error) if error.rolled_back => {
+                    log.finish(item, Outcome::Failed, Some(error.message))
+                }
+                Err(error) => log.finish(item, Outcome::Unverified, Some(error.message)),
+            },
+        )
+        .collect()
+}
+
+fn apply_elevated(machine: &impl Machine, recorded: &[Recorded], log: &Log) -> Vec<DebloatResult> {
+    let Some(state) = recorded.first().map(|item| item.change.state) else {
+        return Vec::new();
+    };
+    let ids = recorded
+        .iter()
+        .map(|item| item.change.entry.id.to_owned())
+        .collect();
+    let task = match state {
+        SwitchState::Off => Task::TurnOffDebloat(ids),
+        SwitchState::On => Task::TurnOnDebloat(ids),
+    };
+
+    let finished = match machine.launch(&task) {
+        Ok(Launch::Declined) => return log.finish_all(recorded, Outcome::Declined, None),
+        Ok(Launch::Exited(_)) => true,
+        // Kopya hâlâ çalışıyor olabilir; eski durumda görünen öğe için "olmadı" denemez.
+        Err(AppError::ElevatedTimeout) => false,
+        Err(error) => return log.finish_all(recorded, Outcome::Failed, Some(error.to_string())),
+    };
+
+    let entries: Vec<&Entry> = recorded.iter().map(|item| item.change.entry).collect();
+    recorded
+        .iter()
+        .zip(machine.read(&entries))
+        .map(|(item, reading)| {
+            let outcome = match reading {
+                Reading::Present(now) if now == state => Outcome::Changed,
+                Reading::Present(_) if finished => Outcome::Failed,
+                Reading::Present(_) | Reading::Unreadable => Outcome::Unverified,
+                Reading::Missing => Outcome::NotFound,
+            };
+            log.finish(item, outcome, None)
+        })
+        .collect()
+}
+
+/// İstenen kimlikleri katalogla ve güncel durumla eşleştirir.
+fn prepare(machine: &impl Machine, ids: &[String]) -> (Vec<Prepared>, Vec<DebloatResult>) {
     let mut rejected = Vec::new();
     let mut seen = HashSet::new();
-
+    let mut entries = Vec::new();
     for id in ids.iter().filter(|id| seen.insert(id.as_str())) {
-        let Some(entry) = catalog::find(id) else {
-            rejected.push(result(id, id, Outcome::NotFound, None));
-            continue;
-        };
-        let Target::Suggestions(names) = entry.target else {
-            rejected.push(result(id, entry.name, Outcome::NotFound, None));
-            continue;
-        };
-        match suggestions::turn_off_changes(store, names) {
-            Ok(values) if values.is_empty() => {
-                rejected.push(result(id, entry.name, Outcome::AlreadyOff, None));
-            }
-            Ok(values) => prepared.push(Prepared { entry, values }),
-            Err(error) => {
-                rejected.push(result(
-                    id,
-                    entry.name,
-                    Outcome::Failed,
-                    Some(error.message()),
-                ));
-            }
+        match catalog::find(id).filter(|entry| is_supported(entry.target)) {
+            Some(entry) => entries.push(entry),
+            None => rejected.push(result(id, id, Outcome::NotFound, None)),
+        }
+    }
+
+    let mut prepared = Vec::new();
+    for (entry, reading) in entries.iter().zip(read_all(machine, &entries)) {
+        let reject = |outcome| result(entry.id, entry.name, outcome, None);
+        match reading {
+            Ok((SwitchState::On, values)) => prepared.push(Prepared { entry, values }),
+            Ok((SwitchState::Off, _)) => rejected.push(reject(Outcome::AlreadyOff)),
+            Err(outcome) => rejected.push(reject(outcome)),
         }
     }
     (prepared, rejected)
+}
+
+/// Windows özelliklerini değiştirme henüz yok (#41).
+fn is_supported(target: Target) -> bool {
+    !matches!(target, Target::Feature(_))
+}
+
+type Current = Result<(SwitchState, Vec<ValueChange>), Outcome>;
+
+/// Her öğenin durumu; önerilerde kapatmak için yazılacak değerlerle birlikte.
+fn read_all(machine: &impl Machine, entries: &[&'static Entry]) -> Vec<Current> {
+    let admin: Vec<&Entry> = entries
+        .iter()
+        .copied()
+        .filter(|entry| entry.target.group().requires_admin())
+        .collect();
+    let mut readings = if admin.is_empty() {
+        Vec::new()
+    } else {
+        machine.read(&admin)
+    }
+    .into_iter();
+
+    entries
+        .iter()
+        .map(|entry| match entry.target {
+            Target::Suggestions(names) => {
+                let values = machine
+                    .suggestions(false)
+                    .and_then(|store| Ok(suggestions::turn_off_changes(&store, names)?))
+                    .map_err(|_| Outcome::Failed)?;
+                let state = if values.is_empty() {
+                    SwitchState::Off
+                } else {
+                    SwitchState::On
+                };
+                Ok((state, values))
+            }
+            Target::Task(_) | Target::Feature(_) => match readings.next() {
+                Some(Reading::Present(state)) => Ok((state, Vec::new())),
+                Some(Reading::Missing) => Err(Outcome::NotFound),
+                Some(Reading::Unreadable) | None => Err(Outcome::Failed),
+            },
+        })
+        .collect()
+}
+
+/// Kayda yazılmış, henüz sonuçlanmamış değişiklik.
+struct Recorded {
+    /// Kayıt kimliği.
+    id: usize,
+    change: Change,
 }
 
 /// Kayıt yazımı. Geri almada kayıtlar `undoOf` ile asıl değişikliğe bağlanır.
@@ -137,23 +237,24 @@ struct Log<'a> {
 
 impl Log<'_> {
     /// Biri yazılamazsa öncekiler "gerçekleşmedi" diye işaretlenir ve hata döner.
-    fn record_all(
-        &self,
-        records: Vec<DebloatChangeRecord>,
-    ) -> AppResult<Vec<(usize, DebloatChangeRecord)>> {
-        let mut recorded = Vec::with_capacity(records.len());
-        for record in records {
-            let change = JournalChange::DebloatChanged(record.clone());
+    fn record_all(&self, changes: Vec<Change>) -> AppResult<Vec<Recorded>> {
+        let mut recorded = Vec::with_capacity(changes.len());
+        for change in changes {
+            let record = JournalChange::DebloatChanged(DebloatChangeRecord {
+                id: change.entry.id.to_owned(),
+                name: change.entry.name.to_owned(),
+                group: change.entry.target.group(),
+                state: change.state,
+                values: change.values.clone(),
+            });
             let written = match self.undo_of {
-                Some(original) => self.journal.record_undo(original, change),
-                None => self.journal.record(change),
+                Some(original) => self.journal.record_undo(original, record),
+                None => self.journal.record(record),
             };
             match written {
-                Ok(id) => recorded.push((id, record)),
+                Ok(id) => recorded.push(Recorded { id, change }),
                 Err(error) => {
-                    for (id, earlier) in &recorded {
-                        self.fail(*id, earlier, Outcome::Failed, Some(error.to_string()));
-                    }
+                    self.finish_all(&recorded, Outcome::Failed, Some(error.to_string()));
                     return Err(error);
                 }
             }
@@ -161,28 +262,44 @@ impl Log<'_> {
         Ok(recorded)
     }
 
-    /// Değişikliğin gerçekleşmediğini yazar. Yazılamazsa sonuç yine de kullanıcıya döner.
-    fn fail(
+    fn finish_all(
         &self,
-        change_id: usize,
-        record: &DebloatChangeRecord,
+        recorded: &[Recorded],
         outcome: Outcome,
         message: Option<String>,
-    ) -> DebloatResult {
-        let failed = JournalChange::DebloatChangeFailed(DebloatChangeFailedRecord {
-            change_id,
-            id: record.id.clone(),
-            name: record.name.clone(),
-            outcome,
-            message: message.clone(),
-        });
-        // Başarısız geri alma kendi denemesine bağlanır: deneme iptal sayılır ve asıl kayıt
-        // yeniden geri alınabilir.
-        let _ = match self.undo_of {
-            Some(_) => self.journal.record_undo(change_id, failed),
-            None => self.journal.record(failed),
+    ) -> Vec<DebloatResult> {
+        recorded
+            .iter()
+            .map(|item| self.finish(item, outcome, message.clone()))
+            .collect()
+    }
+
+    /// Sonucu döndürür; değişiklik gerçekleşmediyse bunu kayda da yazar. O yazma başarısız
+    /// olsa bile sonuç kullanıcıya gider.
+    fn finish(&self, item: &Recorded, outcome: Outcome, message: Option<String>) -> DebloatResult {
+        let entry = item.change.entry;
+        // "Doğrulanamadı": değişiklik olmuş olabilir, kayıt geri alınabilir kalsın. Geri
+        // almada ise tersi: deneme "olmadı" sayılır ki asıl kayıt yeniden denenebilsin.
+        let keep = match outcome {
+            Outcome::Changed => true,
+            Outcome::Unverified => self.undo_of.is_none(),
+            _ => false,
         };
-        result(&record.id, &record.name, outcome, message)
+        if !keep {
+            let failed = JournalChange::DebloatChangeFailed(DebloatChangeFailedRecord {
+                change_id: item.id,
+                id: entry.id.to_owned(),
+                name: entry.name.to_owned(),
+                outcome,
+                message: message.clone(),
+            });
+            // Başarısız geri alma kendi denemesine bağlanır: deneme iptal sayılır.
+            let _ = match self.undo_of {
+                Some(_) => self.journal.record_undo(item.id, failed),
+                None => self.journal.record(failed),
+            };
+        }
+        result(entry.id, entry.name, outcome, message)
     }
 }
 
@@ -197,9 +314,12 @@ fn result(id: &str, name: &str, outcome: Outcome, message: Option<String>) -> De
 
 #[cfg(test)]
 mod tests {
-    use super::super::suggestions::testing::FakeStore;
+    use super::super::machine::ThisMachine;
+    use super::super::machine::testing::{FakeLaunch, FakeMachine};
+    use super::super::suggestions::ValueStore;
     use super::*;
     use crate::journal::testing::TempJournal;
+    use SwitchState::{Off, On};
 
     const TIPS: &str = "SubscribedContent-338389Enabled";
     const START: &str = "SubscribedContent-338388Enabled";
@@ -209,12 +329,19 @@ mod tests {
         ids.iter().map(|id| (*id).to_owned()).collect()
     }
 
-    fn changes(journal: &ChangeJournal) -> Vec<JournalChange> {
+    /// Kayıtların kısa özeti: değişiklik "ad", gerçekleşmeyen "!ad@kimlik".
+    fn summary(journal: &ChangeJournal) -> Vec<String> {
         journal
             .read_all()
             .unwrap()
             .into_iter()
-            .map(|stored| stored.entry.unwrap().change)
+            .map(|stored| match stored.entry.unwrap().change {
+                JournalChange::DebloatChanged(record) => record.id,
+                JournalChange::DebloatChangeFailed(record) => {
+                    format!("!{}@{}", record.id, record.change_id)
+                }
+                other => panic!("beklenmeyen kayıt: {other:?}"),
+            })
             .collect()
     }
 
@@ -225,47 +352,66 @@ mod tests {
             .collect()
     }
 
-    #[test]
-    fn plan_changes_nothing_and_explains_rejections() {
-        let store = FakeStore::with(&[(TIPS, 0), (PANE, 1)]);
-        let plan = plan(
-            &store,
-            &ids(&[
-                "start-suggestions",
-                "start-suggestions",
-                "windows-tips",
-                "ceip-consolidator",
-                "yok",
-            ]),
-        );
-        assert_eq!(plan.items.len(), 1);
-        assert_eq!(plan.items[0].values.len(), 2);
-        assert_eq!(
-            outcomes(&plan.rejected),
-            [
-                ("windows-tips", Outcome::AlreadyOff),
-                ("ceip-consolidator", Outcome::NotFound),
-                ("yok", Outcome::NotFound),
-            ]
-        );
-        assert_eq!(store.get(PANE).unwrap(), Some(1));
-        assert_eq!(store.get(START).unwrap(), None);
+    fn two_tasks() -> FakeMachine {
+        FakeMachine::new(&[], &[("ceip-consolidator", On), ("autochk-proxy", On)])
     }
 
     #[test]
-    fn turning_off_records_the_previous_values() {
+    fn plan_changes_nothing_and_explains_rejections() {
+        let machine = FakeMachine::new(
+            &[(TIPS, 0), (PANE, 1)],
+            &[
+                ("ceip-consolidator", On),
+                ("disk-diagnostic-collector", Off),
+            ],
+        );
+        let plan = plan(
+            &machine,
+            &ids(&[
+                "start-suggestions",
+                "start-suggestions",
+                "ceip-consolidator",
+                "windows-tips",
+                "disk-diagnostic-collector",
+                "autochk-proxy",
+                "yok",
+            ]),
+        );
+        let items: Vec<_> = plan
+            .items
+            .iter()
+            .map(|item| (item.id, item.values.len()))
+            .collect();
+        assert_eq!(items, [("start-suggestions", 2), ("ceip-consolidator", 0)]);
+        assert_eq!(
+            outcomes(&plan.rejected),
+            [
+                ("yok", Outcome::NotFound),
+                ("windows-tips", Outcome::AlreadyOff),
+                ("disk-diagnostic-collector", Outcome::AlreadyOff),
+                ("autochk-proxy", Outcome::NotFound),
+            ]
+        );
+        assert_eq!(machine.store.get(PANE).unwrap(), Some(1));
+        assert!(machine.launched.borrow().is_empty());
+    }
+
+    #[test]
+    fn suggestions_are_turned_off_without_admin_and_keep_previous_values() {
         let (_dir, journal) = TempJournal::new("debloat-off");
-        let store = FakeStore::with(&[(PANE, 1)]);
-        let results = turn_off(&store, &ids(&["start-suggestions"]), &journal).unwrap();
+        let machine = FakeMachine::new(&[(PANE, 1)], &[]);
+        let results = turn_off(&machine, &ids(&["start-suggestions"]), &journal).unwrap();
 
         assert_eq!(
             outcomes(&results),
             [("start-suggestions", Outcome::Changed)]
         );
-        assert_eq!(store.get(START).unwrap(), Some(0));
-        assert_eq!(store.get(PANE).unwrap(), Some(0));
-        let [JournalChange::DebloatChanged(record)] = &changes(&journal)[..] else {
-            panic!("tek bir değişiklik kaydı olmalı");
+        assert!(machine.launched.borrow().is_empty());
+        assert_eq!(machine.store.get(START).unwrap(), Some(0));
+        let entries = journal.read_all().unwrap();
+        let JournalChange::DebloatChanged(record) = &entries[0].entry.as_ref().unwrap().change
+        else {
+            panic!("değişiklik kaydı olmalı");
         };
         let before: Vec<_> = record
             .values
@@ -276,17 +422,79 @@ mod tests {
     }
 
     #[test]
-    fn a_refused_write_is_recorded_and_does_not_stop_the_others() {
-        let (_dir, journal) = TempJournal::new("debloat-failed");
-        let store = FakeStore::with(&[(START, 0), (PANE, 1), (TIPS, 1)]);
-        store.fails_on.borrow_mut().push(PANE);
+    fn tasks_share_one_elevated_launch() {
+        let (_dir, journal) = TempJournal::new("debloat-tasks");
+        let machine = two_tasks();
+        machine.store.set(TIPS, Some(1)).unwrap();
         let results = turn_off(
-            &store,
-            &ids(&["start-suggestions", "windows-tips"]),
+            &machine,
+            &ids(&["ceip-consolidator", "windows-tips", "autochk-proxy"]),
             &journal,
         )
         .unwrap();
 
+        assert!(results.iter().all(|item| item.outcome == Outcome::Changed));
+        assert_eq!(
+            *machine.launched.borrow(),
+            [Task::TurnOffDebloat(ids(&[
+                "ceip-consolidator",
+                "autochk-proxy"
+            ]))]
+        );
+        assert_eq!(
+            summary(&journal),
+            ["ceip-consolidator", "windows-tips", "autochk-proxy"]
+        );
+    }
+
+    #[test]
+    fn outcomes_come_from_rereading() {
+        // Davranış, beklenen sonuç, kayda "gerçekleşmedi" yazılır mı?
+        for (name, launch, outcome, failed) in [
+            ("declined", FakeLaunch::Declined, Outcome::Declined, true),
+            ("nothing", FakeLaunch::DoesNothing, Outcome::Failed, true),
+            ("start", FakeLaunch::CannotStart, Outcome::Failed, true),
+            ("timeout", FakeLaunch::TimesOut, Outcome::Unverified, false),
+        ] {
+            let (_dir, journal) = TempJournal::new(&format!("debloat-launch-{name}"));
+            let machine = two_tasks().launching(launch);
+            let results = turn_off(&machine, &ids(&["autochk-proxy"]), &journal).unwrap();
+            assert_eq!(outcomes(&results), [("autochk-proxy", outcome)], "{name}");
+            let expected: &[&str] = if failed {
+                &["autochk-proxy", "!autochk-proxy@0"]
+            } else {
+                &["autochk-proxy"]
+            };
+            assert_eq!(summary(&journal), expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn declining_admin_does_not_cancel_the_suggestions() {
+        let (_dir, journal) = TempJournal::new("debloat-mixed");
+        let machine = two_tasks().launching(FakeLaunch::Declined);
+        let results =
+            turn_off(&machine, &ids(&["autochk-proxy", "windows-tips"]), &journal).unwrap();
+        assert_eq!(
+            outcomes(&results),
+            [
+                ("windows-tips", Outcome::Changed),
+                ("autochk-proxy", Outcome::Declined),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_refused_write_is_recorded_and_does_not_stop_the_others() {
+        let (_dir, journal) = TempJournal::new("debloat-failed");
+        let machine = FakeMachine::new(&[(START, 0), (PANE, 1), (TIPS, 1)], &[]);
+        machine.store.fails_on.borrow_mut().push(PANE);
+        let results = turn_off(
+            &machine,
+            &ids(&["start-suggestions", "windows-tips"]),
+            &journal,
+        )
+        .unwrap();
         assert_eq!(
             outcomes(&results),
             [
@@ -294,59 +502,56 @@ mod tests {
                 ("windows-tips", Outcome::Changed),
             ]
         );
-        // İki değişiklik ve ilkinin gerçekleşmediğini söyleyen kayıt.
-        assert_eq!(changes(&journal).len(), 3);
+        assert_eq!(
+            summary(&journal),
+            ["start-suggestions", "windows-tips", "!start-suggestions@0"]
+        );
     }
 
     #[test]
     fn a_half_finished_change_stays_undoable() {
         let (_dir, journal) = TempJournal::new("debloat-half");
-        let store = FakeStore::with(&[(START, 1), (PANE, 1)]);
+        let machine = FakeMachine::new(&[(START, 1), (PANE, 1)], &[]);
         // START yazılır ama geri döndürülemez; PANE hiç yazılamaz.
-        store.locks_after_write.set(Some(START));
-        store.fails_on.borrow_mut().push(PANE);
-        let results = turn_off(&store, &ids(&["start-suggestions"]), &journal).unwrap();
+        machine.store.locks_after_write.set(Some(START));
+        machine.store.fails_on.borrow_mut().push(PANE);
+        let results = turn_off(&machine, &ids(&["start-suggestions"]), &journal).unwrap();
 
         assert_eq!(results[0].outcome, Outcome::Unverified);
-        assert_eq!(store.get(START).unwrap(), Some(0));
-        assert!(matches!(
-            &changes(&journal)[..],
-            [JournalChange::DebloatChanged(_)]
-        ));
-    }
-
-    #[test]
-    fn a_rolled_back_change_is_marked_as_not_applied() {
-        let (_dir, journal) = TempJournal::new("debloat-ignored");
-        let store = FakeStore::with(&[(TIPS, 1)]);
-        store.ignores_writes.set(true);
-        let results = turn_off(&store, &ids(&["windows-tips"]), &journal).unwrap();
-
-        assert_eq!(results[0].outcome, Outcome::Failed);
-        assert!(matches!(
-            &changes(&journal)[..],
-            [
-                JournalChange::DebloatChanged(_),
-                JournalChange::DebloatChangeFailed(failed),
-            ] if failed.change_id == 0
-        ));
+        assert_eq!(machine.store.get(START).unwrap(), Some(0));
+        assert_eq!(summary(&journal), ["start-suggestions"]);
     }
 
     #[test]
     fn nothing_changes_when_the_journal_cannot_be_written() {
         let (dir, journal) = TempJournal::new("debloat-unwritable");
         std::fs::create_dir_all(dir.file()).unwrap();
-        let store = FakeStore::with(&[(TIPS, 1)]);
-        assert!(turn_off(&store, &ids(&["windows-tips"]), &journal).is_err());
-        assert_eq!(store.get(TIPS).unwrap(), Some(1));
+        let machine = two_tasks();
+        machine.store.set(TIPS, Some(1)).unwrap();
+        let request = ids(&["windows-tips", "autochk-proxy"]);
+        assert!(turn_off(&machine, &request, &journal).is_err());
+        assert_eq!(machine.store.get(TIPS).unwrap(), Some(1));
+        assert!(machine.launched.borrow().is_empty());
     }
 
-    /// Gerçek ayarları SADECE OKUR: kuru çalıştırma planını yazdırır, hiçbir şeyi değiştirmez.
+    /// Gerçek durumu SADECE OKUR: kuru çalıştırma planını yazdırır, hiçbir şeyi değiştirmez.
     /// Elle çalıştırılır: `cargo test plans_debloat_on_this_machine -- --ignored --nocapture`
     #[test]
     #[ignore = "gerçek sistem verisi okur"]
     fn plans_debloat_on_this_machine() {
-        let all = ids(&["settings-suggestions", "start-suggestions", "windows-tips"]);
-        println!("{:#?}", plan(&suggestions::open_for_read().unwrap(), &all));
+        let all: Vec<String> = catalog::entries()
+            .filter(|entry| is_supported(entry.target))
+            .map(|entry| entry.id.to_owned())
+            .collect();
+        let plan = plan(&ThisMachine, &all);
+        for item in &plan.items {
+            println!(
+                "{} | {} | {} değer",
+                item.id,
+                item.location,
+                item.values.len()
+            );
+        }
+        println!("reddedilen: {:?}", outcomes(&plan.rejected));
     }
 }
