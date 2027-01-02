@@ -7,17 +7,19 @@ import SegmentedControl from "../../components/ui/SegmentedControl.vue";
 import type { SegmentOption } from "../../components/ui/types";
 import { formatBytes, formatPercent, toPercent } from "../../core/format";
 import DiskList from "./components/DiskList.vue";
+import MemoryPanel from "./components/MemoryPanel.vue";
 import ProcessTable from "./components/ProcessTable.vue";
-import type { ProcessSort } from "./types";
 import { REFRESH_INTERVAL_MS, useSystemSnapshot } from "./useSystemSnapshot";
 
-const SORT_OPTIONS: readonly SegmentOption<ProcessSort>[] = [
+type Resource = "cpu" | "memory";
+
+const RESOURCE_OPTIONS: readonly SegmentOption<Resource>[] = [
   { value: "cpu", label: "İşlemci" },
   { value: "memory", label: "Bellek" },
 ];
 
-const sort = ref<ProcessSort>("cpu");
-const { snapshot, error, reload } = useSystemSnapshot(sort);
+const resource = ref<Resource>("cpu");
+const { snapshot, error, reload } = useSystemSnapshot();
 
 const refreshSeconds = REFRESH_INTERVAL_MS / 1000;
 
@@ -78,10 +80,11 @@ const memoryPercent = computed(() =>
       <section class="block" aria-labelledby="processes-title">
         <div class="block__head">
           <h2 id="processes-title" class="block__title">En çok kaynak kullananlar</h2>
-          <SegmentedControl v-model="sort" :options="SORT_OPTIONS" label="Sıralama" />
+          <SegmentedControl v-model="resource" :options="RESOURCE_OPTIONS" label="Kaynak" />
         </div>
-        <div class="panel">
-          <ProcessTable v-if="snapshot" :processes="snapshot.topProcesses" :sort="sort" />
+        <MemoryPanel v-if="resource === 'memory'" />
+        <div v-else class="panel">
+          <ProcessTable v-if="snapshot" :processes="snapshot.topProcesses" />
         </div>
       </section>
     </template>
