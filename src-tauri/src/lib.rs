@@ -16,6 +16,7 @@ mod measurement;
 mod monitor;
 mod restore_point;
 mod services;
+mod settings_page;
 mod shell;
 mod startup;
 mod window_background;
@@ -91,7 +92,7 @@ pub fn run() {
             debloat::commands::apply_debloat,
             debloat::commands::onedrive_status,
             debloat::commands::count_online_only_files,
-            debloat::commands::open_settings_page,
+            settings_page::open_settings_page,
             measurement::commands::measurement_report,
             measurement::commands::take_measurement,
             window_theme::set_window_theme,
