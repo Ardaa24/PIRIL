@@ -10,6 +10,7 @@ mod exit_code;
 mod features;
 mod machine;
 mod model;
+mod onedrive;
 mod restore;
 mod service;
 mod suggestions;
