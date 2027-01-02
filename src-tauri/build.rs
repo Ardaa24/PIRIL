@@ -15,6 +15,7 @@ const APP_COMMANDS: &[&str] = &[
     "list_apps",
     "preview_app_removal",
     "remove_apps",
+    "open_app_settings",
     "open_store_page",
     "list_services",
     "preview_service_changes",

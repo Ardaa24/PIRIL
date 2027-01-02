@@ -18,6 +18,7 @@
     "allow-list-apps",
     "allow-preview-app-removal",
     "allow-remove-apps",
+    "allow-open-app-settings",
     "allow-open-store-page",
     "allow-list-services",
     "allow-preview-service-changes",

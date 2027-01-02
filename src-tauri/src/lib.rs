@@ -82,6 +82,7 @@ pub fn run() {
             apps::commands::list_apps,
             apps::commands::preview_app_removal,
             apps::commands::remove_apps,
+            apps::commands::open_app_settings,
             services::commands::list_services,
             services::commands::preview_service_changes,
             services::commands::apply_service_changes,
