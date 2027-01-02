@@ -131,7 +131,14 @@ const confirmLabel = computed(() =>
         <p v-if="pendingPlan.group === 'suggestions'">
           Bu ayar, Pırıl'ın değiştirmesinden önceki hâline dönecek. Yönetici izni gerekmez.
         </p>
-        <p v-else>Bu öğe yeniden açılacak. Windows yönetici izni isteyecek.</p>
+        <p v-else-if="pendingPlan.group === 'features'">
+          Bu özellik yeniden açılacak. Windows yönetici izni isteyecek; işlem birkaç dakika
+          sürebilir ve tamamlanması için yeniden başlatma gerekebilir.
+        </p>
+        <p v-else>Bu görev yeniden açılacak. Windows yönetici izni isteyecek.</p>
+        <p v-if="pendingPlan.reversibility === 'dataLost'">
+          Özellik geri gelir, ama kapatılırken silinen veriler geri gelmez.
+        </p>
         <dl class="plan">
           <dt>{{ GROUP_LOCATION_LABEL[pendingPlan.group] }}</dt>
           <dd>{{ pendingPlan.location }}</dd>
