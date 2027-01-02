@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import BaseButton from "../../components/ui/BaseButton.vue";
 import ConfirmDialog from "../../components/ui/ConfirmDialog.vue";
+import { GROUP_LOCATION_LABEL } from "../debloat/types";
 import RestorePointCard from "../restore-point/RestorePointCard.vue";
 import { START_TYPE_TEXT } from "../services/types";
 import HistoryRow from "./components/HistoryRow.vue";
@@ -127,10 +128,13 @@ const confirmLabel = computed(() =>
       </template>
 
       <template v-else-if="pendingPlan?.kind === 'debloat'">
-        <p>Bu ayar, Pırıl'ın değiştirmesinden önceki hâline dönecek. Yönetici izni gerekmez.</p>
+        <p v-if="pendingPlan.group === 'suggestions'">
+          Bu ayar, Pırıl'ın değiştirmesinden önceki hâline dönecek. Yönetici izni gerekmez.
+        </p>
+        <p v-else>Bu öğe yeniden açılacak. Windows yönetici izni isteyecek.</p>
         <dl class="plan">
-          <dt>Kayıt defteri</dt>
-          <dd>{{ pendingPlan.registryPath }}</dd>
+          <dt>{{ GROUP_LOCATION_LABEL[pendingPlan.group] }}</dt>
+          <dd>{{ pendingPlan.location }}</dd>
           <template v-for="value in pendingPlan.values" :key="value.name">
             <dt>Değer</dt>
             <dd>

@@ -2,7 +2,15 @@
 
 export type SwitchState = "on" | "off";
 
-export type DebloatOutcome = "changed" | "alreadyOff" | "notFound" | "failed" | "unverified";
+export type DebloatGroup = "suggestions" | "tasks" | "features";
+
+export type DebloatOutcome =
+  | "changed"
+  | "declined"
+  | "alreadyOff"
+  | "notFound"
+  | "failed"
+  | "unverified";
 
 /** Kayıt defterindeki bir değerin değişimi. `null`: değer yok / silinecek. */
 export interface ValueChange {
@@ -11,8 +19,23 @@ export interface ValueChange {
   after: number | null;
 }
 
+/** Kime etki ettiği: öneriler kişisel ayardır, diğerleri tüm bilgisayarı etkiler. */
+export const GROUP_SCOPE_TEXT: Record<DebloatGroup, string> = {
+  suggestions: "Öneriler · Sadece bu kullanıcı için",
+  tasks: "Zamanlanmış görev · Tüm bilgisayar için",
+  features: "Windows özelliği · Tüm bilgisayar için",
+};
+
+/** Onay pencerelerinde öğenin Windows'taki yerinin başlığı. */
+export const GROUP_LOCATION_LABEL: Record<DebloatGroup, string> = {
+  suggestions: "Kayıt defteri",
+  tasks: "Görev",
+  features: "Özellik",
+};
+
 export const DEBLOAT_OUTCOME_TEXT: Record<DebloatOutcome, string> = {
   changed: "Değiştirildi",
+  declined: "Yönetici onayı verilmedi",
   alreadyOff: "Zaten kapalı",
   notFound: "Bu bilgisayarda bulunamadı",
   failed: "Windows değişikliği yapmadı",

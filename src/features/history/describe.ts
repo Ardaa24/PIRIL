@@ -1,7 +1,7 @@
 import { formatBytes, formatCount } from "../../core/format";
 import { OUTCOME_TEXT } from "../apps/types";
 import { TARGET_TEXT } from "../cleanup/types";
-import { DEBLOAT_OUTCOME_TEXT } from "../debloat/types";
+import { DEBLOAT_OUTCOME_TEXT, GROUP_SCOPE_TEXT } from "../debloat/types";
 import { SERVICE_OUTCOME_TEXT, START_TYPE_TEXT } from "../services/types";
 import { LOCATION_LABELS } from "../startup/types";
 import type { HistoryEntry } from "./types";
@@ -79,7 +79,7 @@ export function describeEntry(entry: HistoryEntry): EntryText {
         title: `“${entry.name}” ${entry.state === "off" ? "kapatıldı" : "yeniden açıldı"}`,
         detail:
           (entry.undoOf !== null ? "Önceki bir değişikliğin geri alınması · " : "") +
-          "Yalınlaştırma · Sadece bu kullanıcı için",
+          GROUP_SCOPE_TEXT[entry.group],
       };
     case "debloatChangeFailed":
       return {
