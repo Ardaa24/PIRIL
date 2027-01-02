@@ -5,12 +5,11 @@ use windows::ApplicationModel::{Package, PackageSignatureKind};
 use windows::Management::Deployment::{
     DeploymentOptions, PackageManager, PackageTypes, PackageVolume,
 };
-use windows::Win32::UI::Shell::ShellExecuteW;
-use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
-use windows::core::{HSTRING, w};
+use windows::core::HSTRING;
 
 use super::model::{RawPackage, RemovalOutcome, Signature};
 use crate::error::{AppError, AppResult};
+use crate::shell;
 
 /// WinRT hatasını uygulamanın hata türüne çevirir.
 pub fn system_error(error: windows::core::Error) -> AppError {
@@ -97,14 +96,7 @@ pub fn open_store_page(family_name: &str) -> AppResult<()> {
         return Err(AppError::NotFound);
     }
 
-    let uri = HSTRING::from(format!("ms-windows-store://pdp/?PFN={family_name}"));
-    let result = unsafe { ShellExecuteW(None, w!("open"), &uri, None, None, SW_SHOWNORMAL) };
-    // ShellExecuteW başarıda 32'den büyük bir değer döndürür.
-    if result.0 as isize > 32 {
-        Ok(())
-    } else {
-        Err(AppError::System("Microsoft Store açılamadı.".to_owned()))
-    }
+    shell::open(&format!("ms-windows-store://pdp/?PFN={family_name}"))
 }
 
 /// Windows'un dağıtım hata kodlarını kullanıcıya anlamlı sonuçlara çevirir.

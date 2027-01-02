@@ -1,7 +1,6 @@
 {
   "name": "piril",
   "private": true,
-  "version": "0.1.0",
   "description": "Açık kaynak, hafif Windows performans aracı",
   "license": "MIT",
   "type": "module",
@@ -9,7 +8,8 @@
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "notices": "node scripts/third-party-notices.mjs"
   },
   "dependencies": {
     "@fontsource-variable/onest": "^5.3.1",

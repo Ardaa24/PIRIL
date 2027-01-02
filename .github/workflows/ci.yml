@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      # Adım dalları, pull request açılmadan önce de denetlensin.
+      - "adim-*"
+
+# İş akışı depoyu yalnızca okuyabilir.
+permissions:
+  contents: read
+
+# Aynı dala yeni gönderim gelirse eskisinin denetimi yarıda kesilir.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Denetim
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      # Artımlı derleme ve hata ayıklama bilgisi CI'da işe yaramaz, önbelleği büyütür.
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
+    steps:
+      # Eylemler etikete değil commit SHA'sına sabitlenir: etiket sonradan değiştirilebilir, SHA değişmez.
+      - name: Kodu al
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Node.js kur
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Ön yüz bağımlılıklarını kur
+        run: npm ci
+
+      # Rust denetimlerinden önce gelir: Tauri derlenirken dist klasörünü arar.
+      - name: Tür denetimi ve ön yüz derlemesi
+        run: npm run build
+
+      # Çalıştırıcıda rustup hazır gelir; ayrı bir üçüncü taraf eylem gerekmez.
+      - name: Rust araçlarını kur
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+
+      - name: Rust sürümünü öğren
+        id: rust
+        shell: bash
+        run: echo "release=$(rustc +stable --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+
+      - name: Rust önbelleği
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            src-tauri/target
+          key: cargo-${{ runner.os }}-${{ steps.rust.outputs.release }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: |
+            cargo-${{ runner.os }}-${{ steps.rust.outputs.release }}-
+
+      - name: Rust biçim denetimi
+        working-directory: src-tauri
+        run: cargo fmt --check
+
+      - name: Rust kod denetimi (clippy)
+        working-directory: src-tauri
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      # Gerçek sistem verisi okuyan testler #[ignore] işaretlidir, burada çalışmaz.
+      - name: Rust testleri
+        working-directory: src-tauri
+        run: cargo test --locked
+
+      # Bağımlılık eklenince ya da güncellenince lisans dosyasının unutulmasını önler.
+      - name: Üçüncü taraf lisansları güncel mi
+        run: npm run notices -- --check

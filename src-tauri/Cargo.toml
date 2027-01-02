@@ -1,5 +1,6 @@
 [package]
 name = "piril"
+# Sürüm numarasının tek kaynağı: kurulum paketi de numarayı buradan okur.
 version = "0.1.0"
 description = "Açık kaynak, hafif Windows performans aracı"
 authors = ["Pırıl contributors"]
@@ -52,11 +53,11 @@ windows = { version = "0.62", features = [
 windows-registry = "0.101.0"
 windows-result = "0.101.0"
 
-# Boyut ve hız için sürüm (release) profili. opt-level "s" ile 3 arasındaki seçimi
-# Adım 10'da ölçerek yapacağız; şimdilik hız öncelikli 3.
+# Boyut ve hız için sürüm (release) profili. opt-level "s", 3'e göre dosyayı ~%27 küçültür;
+# açılış süresi, CPU ve bellek ölçümlerinde fark çıkmadı (#24).
 [profile.release]
 codegen-units = 1
 lto = true
-opt-level = 3
+opt-level = "s"
 panic = "abort"
 strip = true

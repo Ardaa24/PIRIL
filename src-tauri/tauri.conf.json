@@ -1,7 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Piril",
-  "version": "0.1.0",
   "identifier": "com.piril.app",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -29,13 +28,31 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["nsis"],
+    "publisher": "Pırıl contributors",
+    "copyright": "Copyright (c) 2026 Pırıl contributors",
+    "licenseFile": "installer/kullanim-kosullari.txt",
+    "homepage": "https://github.com/Ardaa24/PIRIL",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "resources": {
+      "../THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt"
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "languages": ["English", "Turkish"]
+      }
+    }
   }
 }

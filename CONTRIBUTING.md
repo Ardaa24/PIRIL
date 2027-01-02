@@ -25,7 +25,10 @@ Göndermeden önce kodun derlendiğinden ve kontrollerden geçtiğinden emin olu
 npm run build                                   # TypeScript kontrolü + arayüz derlemesi
 cargo fmt --manifest-path src-tauri/Cargo.toml   # Rust biçimlendirme
 cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
+cargo test --manifest-path src-tauri/Cargo.toml   # Rust testleri
 ```
+
+Aynı denetimler her pull request'te otomatik olarak da çalışır (CI).
 
 ## Değişmez kurallar
 
