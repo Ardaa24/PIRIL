@@ -19,6 +19,8 @@ const APP_COMMANDS: &[&str] = &[
     "preview_service_changes",
     "apply_service_changes",
     "list_debloat_items",
+    "preview_debloat",
+    "apply_debloat",
     "measurement_report",
     "take_measurement",
     "set_window_theme",

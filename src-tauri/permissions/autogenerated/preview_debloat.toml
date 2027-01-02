@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-preview-debloat"
+description = "Enables the preview_debloat command without any pre-configured scope."
+commands.allow = ["preview_debloat"]
+
+[[permission]]
+identifier = "deny-preview-debloat"
+description = "Denies the preview_debloat command without any pre-configured scope."
+commands.deny = ["preview_debloat"]

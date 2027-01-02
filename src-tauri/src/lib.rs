@@ -83,6 +83,8 @@ pub fn run() {
             services::commands::preview_service_changes,
             services::commands::apply_service_changes,
             debloat::commands::list_debloat_items,
+            debloat::commands::preview_debloat,
+            debloat::commands::apply_debloat,
             measurement::commands::measurement_report,
             measurement::commands::take_measurement,
             window_theme::set_window_theme,
