@@ -123,6 +123,7 @@ pub struct PlannedDebloat {
     pub name: &'static str,
     pub group: DebloatGroup,
     pub location: &'static str,
+    pub reversibility: Reversibility,
     /// Yalnızca önerilerde dolu; diğerleri açık ya da kapalıdır.
     pub values: Vec<ValueChange>,
 }
@@ -132,6 +133,8 @@ pub struct PlannedDebloat {
 #[serde(rename_all = "camelCase")]
 pub enum DebloatOutcome {
     Changed,
+    /// Windows kabul etti; bilgisayar yeniden başlatılınca tamamlanacak.
+    PendingRestart,
     /// Kullanıcı UAC onayını vermedi; hiçbir şey değişmedi.
     Declined,
     /// Zaten kapalı.
