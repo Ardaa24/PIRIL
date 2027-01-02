@@ -3,7 +3,8 @@
 
 use super::model::{Reading, Setting, SettingValue};
 use super::power::{self, PowerSource};
-use crate::error::AppResult;
+use super::visual;
+use crate::error::{AppError, AppResult};
 
 pub trait Machine {
     fn read(&self, setting: Setting) -> Reading<SettingValue>;
@@ -18,6 +19,7 @@ impl Machine for ThisMachine {
         match setting {
             Setting::PowerModePluggedIn => power::read_mode(PowerSource::PluggedIn).map_into(),
             Setting::PowerModeOnBattery => power::read_mode(PowerSource::Battery).map_into(),
+            Setting::Animations => visual::read_animations().map_into(),
         }
     }
 
@@ -29,6 +31,10 @@ impl Machine for ThisMachine {
             (Setting::PowerModeOnBattery, SettingValue::Mode(mode)) => {
                 power::write_mode(PowerSource::Battery, mode)
             }
+            (Setting::Animations, SettingValue::Switch(enabled)) => {
+                visual::write_animations(enabled)
+            }
+            _ => Err(AppError::SettingUnavailable),
         }
     }
 }
@@ -38,7 +44,6 @@ pub mod testing {
     use std::cell::RefCell;
 
     use super::*;
-    use crate::error::AppError;
 
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum FakeWrite {

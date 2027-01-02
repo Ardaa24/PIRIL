@@ -40,6 +40,8 @@ impl<T> Reading<T> {
 pub enum Setting {
     PowerModePluggedIn,
     PowerModeOnBattery,
+    /// Erişilebilirlik için seçilmiş olabilir; hiçbir yerde önerilmez.
+    Animations,
 }
 
 impl Setting {
@@ -50,21 +52,29 @@ impl Setting {
             (
                 Self::PowerModePluggedIn | Self::PowerModeOnBattery,
                 SettingValue::Mode(_)
-            )
+            ) | (Self::Animations, SettingValue::Switch(_))
         )
     }
 }
 
-/// Ayarın değeri. `untagged`: JSON'da tür adı olmadan, yalnızca değer durur ("balanced").
+/// Ayarın değeri. `untagged`: JSON'da tür adı olmadan, yalnızca değer durur
+/// ("balanced" ya da true).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum SettingValue {
     Mode(PowerMode),
+    Switch(bool),
 }
 
 impl From<PowerMode> for SettingValue {
     fn from(mode: PowerMode) -> Self {
         Self::Mode(mode)
+    }
+}
+
+impl From<bool> for SettingValue {
+    fn from(enabled: bool) -> Self {
+        Self::Switch(enabled)
     }
 }
 

@@ -265,4 +265,63 @@ mod tests {
             ));
         }
     }
+
+    #[test]
+    fn animations_can_be_turned_off_and_restored() {
+        let (_dir, journal) = TempJournal::new("performance-animations");
+        let machine = FakeMachine::new(&[(Setting::Animations, true.into())]);
+        let change = plan_with(&machine, Setting::Animations, false.into()).unwrap();
+        write(&machine, &journal, None, change).unwrap();
+        assert_eq!(
+            machine.read(Setting::Animations),
+            Reading::Known(false.into())
+        );
+
+        let undo = plan_restore_with(&machine, &change).unwrap();
+        write(&machine, &journal, Some(0), undo).unwrap();
+        assert_eq!(
+            machine.read(Setting::Animations),
+            Reading::Known(true.into())
+        );
+    }
+
+    #[test]
+    fn a_value_of_the_wrong_kind_is_rejected() {
+        let machine = FakeMachine::new(&[
+            (Setting::Animations, true.into()),
+            (Battery, Balanced.into()),
+        ]);
+        for (setting, value) in [
+            (Setting::Animations, Balanced.into()),
+            (Battery, SettingValue::Switch(true)),
+        ] {
+            assert!(matches!(
+                plan_with(&machine, setting, value),
+                Err(AppError::SettingUnavailable)
+            ));
+        }
+        // Elle değiştirilmiş bir kayıt.
+        assert!(matches!(
+            plan_restore_with(&machine, &battery(true, Balanced)),
+            Err(AppError::NotUndoable)
+        ));
+    }
+
+    #[test]
+    fn records_keep_their_format() {
+        let change = SettingChange {
+            setting: Setting::Animations,
+            before: true.into(),
+            after: false.into(),
+        };
+        let json = r#"{"setting":"animations","before":true,"after":false}"#;
+        assert_eq!(serde_json::to_string(&change).unwrap(), json);
+        assert_eq!(serde_json::from_str::<SettingChange>(json).unwrap(), change);
+        let json =
+            r#"{"setting":"powerModeOnBattery","before":"bestPerformance","after":"balanced"}"#;
+        assert_eq!(
+            serde_json::to_string(&battery(BestPerformance, Balanced)).unwrap(),
+            json
+        );
+    }
 }
