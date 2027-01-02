@@ -7,17 +7,24 @@
 //! - Sonuç, yönetici kopyasının sözüne göre değil, durum yeniden okunarak belirlenir.
 
 use std::collections::HashSet;
+use std::time::Duration;
 
 use super::catalog::{self, Entry};
+use super::exit_code;
 use super::machine::Machine;
 use super::model::{
-    DebloatChangeFailedRecord, DebloatChangeRecord, DebloatOutcome as Outcome, DebloatPlan,
-    DebloatResult, PlannedDebloat, Reading, SwitchState, Target, ValueChange,
+    DebloatChangeFailedRecord, DebloatChangeRecord, DebloatGroup, DebloatOutcome as Outcome,
+    DebloatPlan, DebloatResult, PlannedDebloat, Reading, SwitchState, Target, ValueChange,
 };
 use super::suggestions;
 use crate::elevation::{Launch, Task};
 use crate::error::{AppError, AppResult};
 use crate::journal::{ChangeJournal, JournalChange};
+
+/// Görev kapatmak hızlıdır.
+const TASK_TIMEOUT: Duration = Duration::from_secs(2 * 60);
+/// Windows özellikleri dakikalar sürebilir, özellikle bir güncellemeyle çakışırsa.
+const FEATURE_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 
 struct Prepared {
     entry: &'static Entry,
@@ -36,6 +43,7 @@ pub fn plan(machine: &impl Machine, ids: &[String]) -> DebloatPlan {
                 name: item.entry.name,
                 group: item.entry.target.group(),
                 location: item.entry.target.location(),
+                reversibility: item.entry.reversibility,
                 values: item.values,
             })
             .collect(),
@@ -129,11 +137,20 @@ fn apply_elevated(machine: &impl Machine, recorded: &[Recorded], log: &Log) -> V
         SwitchState::On => Task::TurnOnDebloat(ids),
     };
 
-    let finished = match machine.launch(&task) {
+    let has_features = recorded
+        .iter()
+        .any(|item| item.change.entry.target.group() == DebloatGroup::Features);
+    let timeout = if has_features {
+        FEATURE_TIMEOUT
+    } else {
+        TASK_TIMEOUT
+    };
+
+    let exit_code = match machine.launch(&task, timeout) {
         Ok(Launch::Declined) => return log.finish_all(recorded, Outcome::Declined, None),
-        Ok(Launch::Exited(_)) => true,
+        Ok(Launch::Exited(code)) => Some(code),
         // Kopya hâlâ çalışıyor olabilir; eski durumda görünen öğe için "olmadı" denemez.
-        Err(AppError::ElevatedTimeout) => false,
+        Err(AppError::ElevatedTimeout) => None,
         Err(error) => return log.finish_all(recorded, Outcome::Failed, Some(error.to_string())),
     };
 
@@ -141,10 +158,14 @@ fn apply_elevated(machine: &impl Machine, recorded: &[Recorded], log: &Log) -> V
     recorded
         .iter()
         .zip(machine.read(&entries))
-        .map(|(item, reading)| {
+        .enumerate()
+        .map(|(index, (item, reading))| {
+            let pending = exit_code.is_some_and(|code| exit_code::needs_restart(code, index));
             let outcome = match reading {
+                // Yeniden başlatana kadar Windows eski durumu da gösterebilir.
+                _ if pending => Outcome::PendingRestart,
                 Reading::Present(now) if now == state => Outcome::Changed,
-                Reading::Present(_) if finished => Outcome::Failed,
+                Reading::Present(_) if exit_code.is_some() => Outcome::Failed,
                 Reading::Present(_) | Reading::Unreadable => Outcome::Unverified,
                 Reading::Missing => Outcome::NotFound,
             };
@@ -159,7 +180,7 @@ fn prepare(machine: &impl Machine, ids: &[String]) -> (Vec<Prepared>, Vec<Debloa
     let mut seen = HashSet::new();
     let mut entries = Vec::new();
     for id in ids.iter().filter(|id| seen.insert(id.as_str())) {
-        match catalog::find(id).filter(|entry| is_supported(entry.target)) {
+        match catalog::find(id) {
             Some(entry) => entries.push(entry),
             None => rejected.push(result(id, id, Outcome::NotFound, None)),
         }
@@ -175,11 +196,6 @@ fn prepare(machine: &impl Machine, ids: &[String]) -> (Vec<Prepared>, Vec<Debloa
         }
     }
     (prepared, rejected)
-}
-
-/// Windows özelliklerini değiştirme henüz yok (#41).
-fn is_supported(target: Target) -> bool {
-    !matches!(target, Target::Feature(_))
 }
 
 type Current = Result<(SwitchState, Vec<ValueChange>), Outcome>;
@@ -281,7 +297,7 @@ impl Log<'_> {
         // "Doğrulanamadı": değişiklik olmuş olabilir, kayıt geri alınabilir kalsın. Geri
         // almada ise tersi: deneme "olmadı" sayılır ki asıl kayıt yeniden denenebilsin.
         let keep = match outcome {
-            Outcome::Changed => true,
+            Outcome::Changed | Outcome::PendingRestart => true,
             Outcome::Unverified => self.undo_of.is_none(),
             _ => false,
         };
@@ -454,6 +470,12 @@ mod tests {
             ("declined", FakeLaunch::Declined, Outcome::Declined, true),
             ("nothing", FakeLaunch::DoesNothing, Outcome::Failed, true),
             ("start", FakeLaunch::CannotStart, Outcome::Failed, true),
+            (
+                "restart",
+                FakeLaunch::NeedsRestart,
+                Outcome::PendingRestart,
+                false,
+            ),
             ("timeout", FakeLaunch::TimesOut, Outcome::Unverified, false),
         ] {
             let (_dir, journal) = TempJournal::new(&format!("debloat-launch-{name}"));
@@ -540,7 +562,6 @@ mod tests {
     #[ignore = "gerçek sistem verisi okur"]
     fn plans_debloat_on_this_machine() {
         let all: Vec<String> = catalog::entries()
-            .filter(|entry| is_supported(entry.target))
             .map(|entry| entry.id.to_owned())
             .collect();
         let plan = plan(&ThisMachine, &all);

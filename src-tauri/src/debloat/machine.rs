@@ -12,9 +12,6 @@ use super::suggestions::{self, ValueStore};
 use crate::elevation::{Launch, Task, run_elevated};
 use crate::error::AppResult;
 
-/// Görev kapatmak hızlıdır; süre UAC onayından sonra başlar.
-const ELEVATED_TIMEOUT: Duration = Duration::from_secs(2 * 60);
-
 pub trait Machine {
     type Store: ValueStore;
 
@@ -24,8 +21,8 @@ pub trait Machine {
     /// Öğelerin şu anki durumu, aynı sırayla.
     fn read(&self, entries: &[&Entry]) -> Vec<Reading>;
 
-    /// Yönetici kopyasını başlatır ve bitmesini bekler.
-    fn launch(&self, task: &Task) -> AppResult<Launch>;
+    /// Yönetici kopyasını başlatır ve bitmesini bekler; süre UAC onayından sonra başlar.
+    fn launch(&self, task: &Task, timeout: Duration) -> AppResult<Launch>;
 }
 
 /// Bu bilgisayar.
@@ -46,8 +43,8 @@ impl Machine for ThisMachine {
         service::read_entries(entries)
     }
 
-    fn launch(&self, task: &Task) -> AppResult<Launch> {
-        run_elevated(task, ELEVATED_TIMEOUT)
+    fn launch(&self, task: &Task, timeout: Duration) -> AppResult<Launch> {
+        run_elevated(task, timeout)
     }
 }
 
@@ -57,6 +54,7 @@ pub mod testing {
     use std::collections::HashMap;
     use std::rc::Rc;
 
+    use super::super::exit_code;
     use super::super::model::SwitchState;
     use super::super::suggestions::testing::FakeStore;
     use super::*;
@@ -69,6 +67,8 @@ pub mod testing {
         Works,
         /// Çalışır ama hiçbir şeyi değiştirmez.
         DoesNothing,
+        /// Hepsi yeniden başlatınca tamamlanacak; durum şimdilik aynı görünür.
+        NeedsRestart,
         Declined,
         TimesOut,
         CannotStart,
@@ -121,7 +121,7 @@ pub mod testing {
                 .collect()
         }
 
-        fn launch(&self, task: &Task) -> AppResult<Launch> {
+        fn launch(&self, task: &Task, _timeout: Duration) -> AppResult<Launch> {
             self.launched.borrow_mut().push(task.clone());
             let (ids, state) = match task {
                 Task::TurnOffDebloat(ids) => (ids, SwitchState::Off),
@@ -138,6 +138,9 @@ pub mod testing {
                     Ok(Launch::Exited(0))
                 }
                 FakeLaunch::DoesNothing => Ok(Launch::Exited(0)),
+                FakeLaunch::NeedsRestart => {
+                    Ok(Launch::Exited(exit_code::done(&vec![true; ids.len()])))
+                }
                 FakeLaunch::Declined => Ok(Launch::Declined),
                 FakeLaunch::TimesOut => Err(AppError::ElevatedTimeout),
                 FakeLaunch::CannotStart => Err(AppError::System("açılamadı".into())),
