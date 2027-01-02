@@ -31,6 +31,11 @@ pub fn list_items() -> Vec<StartupItem> {
     items
 }
 
+/// Açık (Windows ile birlikte başlayan) öğelerin sayısı.
+pub fn enabled_count() -> usize {
+    list_items().iter().filter(|item| item.enabled).count()
+}
+
 /// Kuru çalıştırma: Hiçbir şey değiştirmeden, değişikliğin tam olarak ne yazacağını hesaplar.
 pub fn plan_change(id: &str, enable: bool) -> AppResult<ChangePlan> {
     let (item, value_name) = find_editable(id)?;
